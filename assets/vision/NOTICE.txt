@@ -1,0 +1,7 @@
+MobileCLIP-S0, © Apple Inc. Uso académico de investigación.
+Apple Machine Learning Research Model is licensed under the Apple Machine Learning Research Model License Agreement.
+Licencia completa en LICENSE-MobileCLIP.txt.
+Modelo base: https://github.com/apple/ml-mobileclip
+Conversión ONNX en precisión float16: Xenova/mobileclip_s0, revisión 757d59c9c6870a76a4b0306f05f5061bca15c39f.
+Se distribuye el codificador visual sin modificaciones adicionales. descriptions.json es un derivado para este proyecto: vectores promedio de frases descriptivas obtenidos con el codificador de texto de la misma revisión y normalizados.
+ONNX Runtime Web 1.20.1, Microsoft, licencia MIT. Se incluyen los avisos de terceros.
