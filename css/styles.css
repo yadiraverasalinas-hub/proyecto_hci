@@ -573,6 +573,7 @@ dialog#confirm-action{width:min(90vw,480px);padding:24px;border:1px solid #d5e0e
 }
 
 .capture-frame{display:grid;place-items:center;min-height:84px;padding:10px;border:2px dashed #9bb6cb;border-radius:9px;text-align:center;color:var(--structure)}
+#camera video{width:min(76vw,360px);max-height:50vh;object-fit:contain;background:#182331;border-radius:8px}
 .consumer-field-help{color:#79571a;font-size:inherit;font-weight:400}
 .consumer-result .button{margin-top:12px}
 

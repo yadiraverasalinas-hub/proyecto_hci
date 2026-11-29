@@ -249,7 +249,7 @@ const workflow = (() => {
       if(!window.speechSynthesis){notice('Este navegador no ofrece lectura en voz alta.');return true;}
       const msg=new SpeechSynthesisUtterance(texts(layers).join('. '));msg.lang='es-PE';setTimeout(()=>speechSynthesis.speak(msg),200);
     }
-    if(label==='Activar Flash/Linterna'){notice('Para usar la linterna real, abre la cámara desde el disparador y selecciona el flash del teléfono.');return true;}
+    if(label==='Activar Flash/Linterna'){notice('Usa luz ambiental para iluminar el empaque antes de tomar la foto.');return true;}
     return false;
   }
   return {render,click,edit,capture,destination,filter};

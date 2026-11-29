@@ -8,6 +8,8 @@
 
 Para un alojamiento estático, publica el contenido de esa carpeta con `index.html` en la raíz. El OCR utiliza un trabajador web y WebAssembly, por lo que necesita abrirse por HTTP local o HTTPS.
 
+Para fotografiar el empaque, pulsa **Abrir cámara**, concede el permiso y pulsa **Tomar foto**. Si abres MedAlert desde otro dispositivo, usa la dirección HTTPS publicada. El acceso por HTTP a la IP local de otra computadora no habilita la cámara. También puedes subir una imagen guardada.
+
 ## Presentación desde GitHub Pages
 
 1. Descomprime el ZIP. Sube el **contenido** de `MedAlert-main` a la raíz de la rama `main` de `yadiraverasalinas-hub/proyecto_hci`. Comprueba que `index.html`, `aplicacion.html`, `assets` y `js` queden al mismo nivel. Incluye los archivos grandes de `assets/vision` y `assets/ocr` como binarios normales.

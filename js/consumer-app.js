@@ -89,42 +89,37 @@ window.MedAlertConsumer = (() => {
     return input;
   }
 
-  function openCapture(side, input) {
-    input.accept = 'image/*';
-    // Allow the native image picker to offer camera and gallery.
-    input.addEventListener('change', () => {
-      const file = input.files[0];
-      if (!file) return;
-      if (!file.type.startsWith('image/')) {
-        state.feedback = 'Elige un archivo de imagen.';
-        render();
-        return;
-      }
-      if (file.size > 10 * 1024 * 1024) {
-        state.feedback = 'La imagen debe pesar 10 MB o menos.';
-        render();
-        return;
-      }
-      const replacing = Boolean(state[side]);
-      state[side] = file;
-      state.visual = null;
-      state.ocrRunId++;
-      state.ocrStatus = 'idle';
-      state.ocrMessage = '';
-      state.ocrResults = [];
-      state.ocrEvidence = {};
-      for (const key of Object.keys(state.dataSources)) {
-        if (['ocr','ia'].includes(state.dataSources[key])) {
-          delete state.dataSources[key];
-          delete state.data[key];
-        }
-      }
-      state.captureConfirmed = false;
-      state.confirmedIdentity = false;
-      state.confirmedPresentation = false;
-      state.feedback = replacing ? 'Foto reemplazada. Repite la lectura y revisa tus correcciones.' : '';
+  function savePhoto(side, file) {
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      state.feedback = 'Elige un archivo de imagen.';
       render();
-    });
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      state.feedback = 'La imagen debe pesar 10 MB o menos.';
+      render();
+      return;
+    }
+    const replacing = Boolean(state[side]);
+    state[side] = file;
+    state.visual = null;
+    state.ocrRunId++;
+    state.ocrStatus = 'idle';
+    state.ocrMessage = '';
+    state.ocrResults = [];
+    state.ocrEvidence = {};
+    for (const key of Object.keys(state.dataSources)) {
+      if (['ocr','ia'].includes(state.dataSources[key])) {
+        delete state.dataSources[key];
+        delete state.data[key];
+      }
+    }
+    state.captureConfirmed = false;
+    state.confirmedIdentity = false;
+    state.confirmedPresentation = false;
+    state.feedback = replacing ? 'Foto reemplazada. Repite la lectura y revisa tus correcciones.' : '';
+    render();
   }
 
   function captureCard(side, label, instructions) {
@@ -132,9 +127,16 @@ window.MedAlertConsumer = (() => {
     card.append(element('h3', '', label), element('p', '', instructions));
     const file = element('input', 'visually-hidden');
     file.type = 'file';
-    file.setAttribute('aria-label', `Capturar ${label.toLowerCase()}`);
-    openCapture(side, file);
-    card.append(file, button(state[side] ? 'Repetir foto' : 'Tomar o elegir foto', 'button button-primary', () => file.click()));
+    file.accept = 'image/*';
+    file.tabIndex = -1;
+    file.setAttribute('aria-label', `Subir foto de ${label.toLowerCase()}`);
+    file.addEventListener('change', () => savePhoto(side, file.files[0]));
+    const camera = button('Abrir cámara', 'button button-primary', () => {
+      const filename = side === 'front' ? 'frente.jpg' : 'reverso.jpg';
+      window.MedAlertCamera.open(label, filename, photo => savePhoto(side, photo));
+    });
+    const upload = button('Subir foto', 'button button-secondary', () => file.click());
+    card.append(file, camera, upload);
     if (state[side]) {
       card.append(preview(state[side], label));
     } else {

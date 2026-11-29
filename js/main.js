@@ -164,6 +164,9 @@ function handle(event) {
   if(node.dataset.name==='Disparador' && node.dataset.event){
     const dialog=document.querySelector('#capture');dialog.showModal();
     const finish=()=>{dialog.close();const click=events[node.dataset.event].find(e=>e.type==='ON_CLICK');if(click)follow(node,click);};
+    dialog.querySelector('[data-camera]').onclick=()=>{
+      window.MedAlertCamera.open('Capturar empaque', 'empaque.jpg', photo=>{workflow.capture(photo);finish();});
+    };
     dialog.querySelector('[data-sample]').onclick=()=>{workflow.capture(null);finish();};
     const file=dialog.querySelector('input');file.value='';file.onchange=()=>{
       if(!file.files[0]?.type.startsWith('image/'))return;

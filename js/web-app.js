@@ -711,13 +711,11 @@ window.MedAlertWeb = (() => {
     }
     form.elements.guide.addEventListener('input',updatePackageId); updatePackageId();
     addFormField(guideFields, 'Cantidad recibida', 'quantity', '1 caja', { required: true });
-    const photoFields = addFieldset(form, 'Lectura opcional de fotos', 'Selecciona la cara del empaque que contiene los datos. Cada imagen debe pesar 10 MB o menos.');
-    const frontPhoto = addFormField(photoFields, 'Frente del empaque', 'frontPhoto', '', { type: 'file' });
-    const backPhoto = addFormField(photoFields, 'Reverso del empaque', 'backPhoto', '', { type: 'file' });
-    for (const input of [frontPhoto, backPhoto]) {
-      input.accept = 'image/*';
-
-    }
+    const photoFields = addFieldset(form, 'Lectura opcional de fotos', 'Toma o sube una foto de la cara del empaque que contiene los datos. Cada imagen debe pesar 10 MB o menos.');
+    const photos = [
+      { side: 'front', label: 'Frente', filename: 'frente.jpg' },
+      { side: 'back', label: 'Reverso', filename: 'reverso.jpg' }
+    ];
     const packageFields = addFieldset(form, 'Datos impresos en el empaque', 'Puedes ingresarlos manualmente o completar los campos con sugerencias OCR que debes revisar.');
     const candidateFields = {
       name: 'product',
@@ -753,11 +751,11 @@ window.MedAlertWeb = (() => {
     let visual = null;
     let pendingReview = null;
     function refreshVision() {
-      const photos=[{side:'front',file:frontPhoto.files[0]},{side:'back',file:backPhoto.files[0]}].filter(row=>row.file);
+      const selected = photos.filter(photo => photo.file).map(photo => ({ side: photo.side, file: photo.file }));
       visual=null;visionBox.replaceChildren();
       pendingReview=null;
-      if(photos.length){
-        const review=window.MedAlertPhotos.watch(photos,result=>{visual=result;});
+      if(selected.length){
+        const review=window.MedAlertPhotos.watch(selected,result=>{visual=result;});
         pendingReview=review.ready;
         visionBox.append(review);
       }
@@ -772,8 +770,26 @@ window.MedAlertWeb = (() => {
       });
       if (comparison) catalogOutput.append(comparison);
     }
-    for (const input of [frontPhoto, backPhoto]) {
-      input.addEventListener('change', () => {
+    for (const photo of photos) {
+      const label = photo.label + ' del empaque';
+      const card = element('section', 'consumer-capture-card');
+      const input = element('input');
+      input.type = 'file';
+      input.accept = 'image/*';
+      input.hidden = true;
+      const camera = element('button', 'button button-secondary', 'Abrir cámara');
+      const upload = element('button', 'button button-secondary', 'Subir foto');
+      camera.type = upload.type = 'button';
+      const selection = element('p', '', 'Sin foto');
+      selection.setAttribute('role', 'status');
+      function savePhoto(file) {
+        if (!file) return;
+        if (!file.type.startsWith('image/') || file.size > 10 * 1024 * 1024) {
+          selection.textContent = 'Elige una imagen de hasta 10 MB.' + (photo.file ? ` Foto actual: ${photo.file.name}.` : '');
+          return;
+        }
+        photo.file = file;
+        selection.textContent = file.name;
         quickOcrRunId++;
         readPhotos.disabled = false;
         refreshVision();
@@ -788,7 +804,15 @@ window.MedAlertWeb = (() => {
         }
         renderCatalog();
         ocrStatus.textContent = 'Foto modificada. Ejecuta el OCR de nuevo y revisa todas las sugerencias.';
+      }
+      input.addEventListener('change', () => {
+        savePhoto(input.files[0]);
+        input.value = '';
       });
+      upload.addEventListener('click', () => input.click());
+      camera.addEventListener('click', () => window.MedAlertCamera.open(label, photo.filename, savePhoto));
+      card.append(element('h3', '', label), input, camera, upload, selection);
+      photoFields.append(card);
     }
     for (const name of Object.values(candidateFields)) {
       form.elements[name].addEventListener('input', event => {
@@ -797,19 +821,9 @@ window.MedAlertWeb = (() => {
       });
     }
     readPhotos.addEventListener('click', async () => {
-      const images = [
-        { side: 'front', label: 'Frente', file: frontPhoto.files[0] },
-        { side: 'back', label: 'Reverso', file: backPhoto.files[0] }
-      ].filter(image => image.file);
+      const images = photos.filter(photo => photo.file).map(({ side, label, file }) => ({ side, label, file }));
       if (!images.length) {
         ocrStatus.textContent = 'Selecciona al menos una foto del empaque.';
-        return;
-      }
-      const invalid = images.find(image => !image.file.type.startsWith('image/') || image.file.size > 10 * 1024 * 1024);
-      if (invalid) {
-        ocrStatus.textContent = invalid.file.size > 10 * 1024 * 1024
-          ? 'Cada imagen debe pesar 10 MB o menos.'
-          : 'Elige archivos de imagen válidos.';
         return;
       }
       const runId = ++quickOcrRunId;
