@@ -145,16 +145,17 @@ window.MedAlertGemini = (() => {
     const spinner = createElement('span', 'gemini-spinner');
     spinner.hidden = true;
     spinner.setAttribute('aria-hidden', 'true');
-    analyze.prepend(spinner);
     const status = createElement('p', 'gemini-status', 'La transcripción no se envía hasta que pulses el botón.');
     status.setAttribute('role', 'status');
     status.setAttribute('aria-live', 'polite');
+    const statusRow = createElement('div', 'gemini-status-row');
+    statusRow.append(spinner, status);
     const output = createElement('div', 'gemini-result');
     analyze.addEventListener('click', async () => {
       analyze.disabled = true;
       spinner.hidden = false;
       output.replaceChildren();
-      status.textContent = 'Enviando la transcripción y las comparaciones demo a Gemini…';
+      status.textContent = 'Cargando… Gemini está analizando la transcripción y las comparaciones del catálogo demo.';
       try {
         const result = await analyzeTranscript(transcript, catalogDifferences(results));
         renderAnalysis(result, output);
@@ -172,7 +173,7 @@ window.MedAlertGemini = (() => {
       fetch(`${apiBase}/api/health`).then(response => response.ok ? response.json() : null)
         .then(health => { if (health?.configured) panel.hidden = false; }).catch(() => {});
     }
-    panel.append(analyze, status, output);
+    panel.append(analyze, statusRow, output);
     return panel;
   }
 
