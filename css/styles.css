@@ -375,6 +375,9 @@ body.native-web .stage{overflow:auto;scrollbar-gutter:auto;background:#f5f8fb}
 .gemini-analysis p{margin:0;font-size:calc(13px * var(--consumer-scale, 1));line-height:1.5}
 .gemini-disclaimer,.gemini-status{color:var(--muted)}
 .gemini-analysis .button{justify-self:start}
+.gemini-spinner:not([hidden]){display:inline-block;width:1em;height:1em;border:2px solid currentColor;border-inline-end-color:transparent;border-radius:50%;margin-inline-end:.5em;vertical-align:-.12em;animation:gemini-spin .8s linear infinite}
+@keyframes gemini-spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.gemini-spinner:not([hidden]){animation:none}}
 .gemini-findings{display:grid;gap:7px;margin:0;padding-left:20px;font-size:calc(13px * var(--consumer-scale, 1))}
 .gemini-findings li{padding-left:2px}
 .gemini-findings li strong,.gemini-findings li span,.gemini-findings li small{display:block}

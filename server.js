@@ -7,7 +7,6 @@ const http = require('node:http');
 const ROOT = __dirname;
 const MAX_BODY_BYTES = 64 * 1024;
 const MAX_TRANSCRIPT_LENGTH = 12000;
-const GEMINI_TIMEOUT_MS = 30000;
 const GEMINI_REQUEST_WINDOW_MS = 60000;
 const MAX_GEMINI_REQUESTS_PER_WINDOW = 10;
 const MAX_ACTIVE_GEMINI_REQUESTS = 2;
@@ -211,7 +210,7 @@ function normalizeCatalogDifferences(value) {
   });
 }
 
-async function analyzeTranscript(transcript, catalogDifferences, env, fetchImpl) {
+async function analyzeTranscript(transcript, catalogDifferences, env, fetchImpl, signal) {
   const apiKey = typeof env.GEMINI_API_KEY === 'string' ? env.GEMINI_API_KEY.trim() : '';
   if (!apiKey) {
     throw new HttpError(503, 'Gemini no está configurado. Copia .env.example a .env y agrega una clave nueva.');
@@ -225,78 +224,66 @@ async function analyzeTranscript(transcript, catalogDifferences, env, fetchImpl)
     throw new HttpError(500, 'El nombre del modelo Gemini configurado no es válido.');
   }
 
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), GEMINI_TIMEOUT_MS);
+  let upstream;
   try {
-    let upstream;
-    try {
-      upstream = await fetchImpl(
-        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'x-goog-api-key': apiKey
-          },
-          body: JSON.stringify({
-            systemInstruction: { parts: [{ text: SYSTEM_INSTRUCTION }] },
-            contents: [{
-              role: 'user',
-              parts: [{
-                text: [
-                  `Transcripción OCR:\n${JSON.stringify(transcript)}`,
-                  'Comparaciones con el catálogo ficticio local (no oficial):',
-                  JSON.stringify(catalogDifferences)
-                ].join('\n')
-              }]
-            }],
-            generationConfig: {
-              responseMimeType: 'application/json',
-              responseSchema: ANALYSIS_SCHEMA
-            }
-          }),
-          signal: controller.signal
-        }
-      );
-    } catch {
-      if (controller.signal.aborted) {
-        throw new HttpError(504, 'Gemini tardó demasiado en responder. Inténtalo de nuevo.');
+    upstream = await fetchImpl(
+      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': apiKey
+        },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: SYSTEM_INSTRUCTION }] },
+          contents: [{
+            role: 'user',
+            parts: [{
+              text: [
+                `Transcripción OCR:\n${JSON.stringify(transcript)}`,
+                'Comparaciones con el catálogo ficticio local (no oficial):',
+                JSON.stringify(catalogDifferences)
+              ].join('\n')
+            }]
+          }],
+          generationConfig: {
+            responseMimeType: 'application/json',
+            responseSchema: ANALYSIS_SCHEMA
+          }
+        }),
+        signal
       }
-      throw new HttpError(502, 'No se pudo conectar con Gemini. Revisa tu conexión.');
-    }
-
-    if (!upstream.ok) {
-      console.warn(`Gemini respondió con HTTP ${upstream.status}.`);
-      throw new HttpError(502, `Gemini rechazó la solicitud (HTTP ${upstream.status}). Revisa la clave, el modelo y la cuota.`);
-    }
-
-    let payload;
-    try {
-      payload = await upstream.json();
-    } catch {
-      if (controller.signal.aborted) {
-        throw new HttpError(504, 'Gemini tardó demasiado en responder. Inténtalo de nuevo.');
-      }
-      throw new HttpError(502, 'Gemini devolvió una respuesta ilegible.');
-    }
-    const text = payload?.candidates?.[0]?.content?.parts
-      ?.map(part => part.text)
-      .filter(part => typeof part === 'string')
-      .join('');
-    if (!text) {
-      throw new HttpError(502, 'Gemini no devolvió un análisis de texto.');
-    }
-
-    let parsed;
-    try {
-      parsed = JSON.parse(text);
-    } catch {
-      throw new HttpError(502, 'Gemini devolvió un resultado con formato inesperado.');
-    }
-    return normalizeAnalysis(parsed);
-  } finally {
-    clearTimeout(timeout);
+    );
+  } catch {
+    throw new HttpError(502, 'No se pudo conectar con Gemini. Revisa tu conexión.');
   }
+
+  if (!upstream.ok) {
+    console.warn(`Gemini respondió con HTTP ${upstream.status}.`);
+    throw new HttpError(502, `Gemini rechazó la solicitud (HTTP ${upstream.status}). Revisa la clave, el modelo y la cuota.`);
+  }
+
+  let payload;
+  try {
+    payload = await upstream.json();
+  } catch {
+    throw new HttpError(502, 'Gemini devolvió una respuesta ilegible.');
+  }
+  const text = payload?.candidates?.[0]?.content?.parts
+    ?.map(part => part.text)
+    .filter(part => typeof part === 'string')
+    .join('');
+  if (!text) {
+    throw new HttpError(502, 'Gemini no devolvió un análisis de texto.');
+  }
+
+  let parsed;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    throw new HttpError(502, 'Gemini devolvió un resultado con formato inesperado.');
+  }
+  return normalizeAnalysis(parsed);
 }
 
 function publicFilePath(pathname) {
@@ -423,16 +410,20 @@ function createServer(options = {}) {
 
       recentRequests.push(now);
       activeRequests++;
+      const controller = new AbortController();
+      const cancel = () => controller.abort();
+      response.once('close', cancel);
       try {
-        return await analyzeTranscript(transcript, catalogDifferences, env, fetchImpl);
+        return await analyzeTranscript(transcript, catalogDifferences, env, fetchImpl, controller.signal);
       } finally {
+        response.off('close', cancel);
         activeRequests--;
       }
     }
   };
   return http.createServer((request, response) => {
     void handleRequest(request, response, configuration).catch(error => {
-      if (response.writableEnded) return;
+      if (response.writableEnded || response.destroyed) return;
       if (error instanceof HttpError) {
         sendJson(response, error.status, { error: error.message });
         return;

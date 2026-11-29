@@ -142,12 +142,17 @@ window.MedAlertGemini = (() => {
     );
     const analyze = createElement('button', 'button button-secondary', 'Enviar transcripción a Gemini');
     analyze.type = 'button';
+    const spinner = createElement('span', 'gemini-spinner');
+    spinner.hidden = true;
+    spinner.setAttribute('aria-hidden', 'true');
+    analyze.prepend(spinner);
     const status = createElement('p', 'gemini-status', 'La transcripción no se envía hasta que pulses el botón.');
     status.setAttribute('role', 'status');
     status.setAttribute('aria-live', 'polite');
     const output = createElement('div', 'gemini-result');
     analyze.addEventListener('click', async () => {
       analyze.disabled = true;
+      spinner.hidden = false;
       output.replaceChildren();
       status.textContent = 'Enviando la transcripción y las comparaciones demo a Gemini…';
       try {
@@ -157,6 +162,7 @@ window.MedAlertGemini = (() => {
       } catch (error) {
         status.textContent = `No se pudo completar el análisis: ${error.message}`;
       } finally {
+        spinner.hidden = true;
         analyze.disabled = false;
       }
     });
