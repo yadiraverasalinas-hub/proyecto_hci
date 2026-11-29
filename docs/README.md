@@ -10,6 +10,12 @@ Para un alojamiento estático, publica el contenido de esa carpeta con `index.ht
 
 Para fotografiar el empaque, pulsa **Abrir cámara**, concede el permiso y pulsa **Tomar foto**. Si abres MedAlert desde otro dispositivo, usa la dirección HTTPS publicada. El acceso por HTTP a la IP local de otra computadora no habilita la cámara. También puedes subir una imagen guardada.
 
+## Acceso de demostración para farmacias
+
+Configura una clave privada de al menos 12 caracteres en la variable `PHARMACY_PASSWORD` del servidor. Para pruebas locales, guárdala en `.env` y ejecuta `node --env-file=.env server.js`. En Render, configura la misma variable en **Environment** y vuelve a desplegar. El entorno de Render también debe tener `FRONTEND_ORIGIN` con el origen de GitHub Pages. Comparte la clave únicamente con quienes deban acceder a la demostración.
+
+La clave es compartida y el servidor emite sesiones de hasta ocho horas. Al reiniciar el servidor, se requiere iniciar sesión de nuevo. Los registros de ejemplo se conservan en el navegador de cada dispositivo. El inicio de sesión controla la entrada al recorrido de farmacia y las sesiones del servidor, sin crear cuentas individuales ni mover registros a una base de datos.
+
 ## Presentación desde GitHub Pages
 
 1. Descomprime el ZIP. Sube el **contenido** de `MedAlert-main` a la raíz de la rama `main` de `yadiraverasalinas-hub/proyecto_hci`. Comprueba que `index.html`, `aplicacion.html`, `assets` y `js` queden al mismo nivel. Incluye los archivos grandes de `assets/vision` y `assets/ocr` como binarios normales.

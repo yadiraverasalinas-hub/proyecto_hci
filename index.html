@@ -6,7 +6,15 @@
 <link rel="icon" href="assets/icons/medalert-favicon.ico"><link rel="stylesheet" href="css/styles.css">
 </head>
 <body class="landing">
-<header class="land-nav"><img class="medalert-logo" src="assets/images/medalert-logo.png" alt="MedAlert"><nav aria-label="Navegación principal"><a href="#como-funciona">Cómo funciona</a><a class="land-access" href="aplicacion.html?modo=farmacia">Acceso para farmacias</a></nav></header>
+<header class="land-nav">
+  <img class="medalert-logo" src="assets/images/medalert-logo.png" alt="MedAlert">
+  <nav aria-label="Navegación principal">
+    <a href="#como-funciona">Cómo funciona</a>
+    <a href="#preguntas-frecuentes">Preguntas frecuentes</a>
+    <a href="#nosotros">Nosotros</a>
+    <a class="land-access" href="aplicacion.html?modo=farmacia">Acceso para farmacias</a>
+  </nav>
+</header>
 <main>
 <section class="land-hero"><div><h1>Revisa tu medicamento <em>paso a paso.</em></h1>
 <p>Fotografía el empaque o escribe sus datos. MedAlert te ayuda a comparar la información y a reconocer señales que conviene consultar en la farmacia.</p>
@@ -17,4 +25,39 @@
 <li><strong>Ingresa los datos</strong><p>Toma fotos del frente y el reverso o copia lo que indica la caja.</p></li>
 <li><strong>Revisa el empaque</strong><p>Corrige la lectura y marca los daños o cambios que observes.</p></li>
 <li><strong>Consulta el resultado</strong><p>Lee qué se pudo comparar y prepara un resumen para tu farmacia.</p></li></ol></section>
-</main><footer>MedAlert · Proyecto académico de HCI for UX Design</footer></body></html>
+<section class="land-section land-faq" id="preguntas-frecuentes" aria-labelledby="preguntas-titulo">
+  <h2 id="preguntas-titulo">Preguntas frecuentes</h2>
+  <div class="land-questions">
+    <details>
+      <summary>¿Qué puedo revisar con MedAlert?</summary>
+      <p>Puedes comparar los datos impresos en el empaque con un catálogo de demostración y anotar daños o cambios visibles. El resultado es orientativo.</p>
+    </details>
+    <details>
+      <summary>¿Cómo ingreso los datos del empaque?</summary>
+      <p>Puedes tomar fotos, subir imágenes o escribir los datos. Si usas la cámara, concede el permiso del navegador. Revisa el texto sugerido antes de continuar.</p>
+    </details>
+    <details>
+      <summary>¿Las fotos salen de mi dispositivo?</summary>
+      <p>La lectura de las fotos se realiza en tu navegador. Si eliges el análisis externo de Gemini, se envían la transcripción y las comparaciones del catálogo demo. Las fotos permanecen en el dispositivo.</p>
+    </details>
+    <details>
+      <summary>¿El resultado confirma que el medicamento es auténtico?</summary>
+      <p>No. MedAlert utiliza un catálogo de demostración y no valida registros oficiales. Si tienes dudas sobre un empaque, consulta con tu farmacia o un profesional de salud.</p>
+    </details>
+    <details>
+      <summary>¿Cómo ingreso al módulo de farmacias?</summary>
+      <p>Pulsa <a href="aplicacion.html?modo=farmacia">Acceso para farmacias</a> y usa la clave de acceso que te entregue el equipo del proyecto. El módulo permite practicar la recepción y revisión de lotes de ejemplo.</p>
+    </details>
+  </div>
+</section>
+<section class="land-section land-about" id="nosotros" aria-labelledby="nosotros-titulo">
+  <h2 id="nosotros-titulo">Nosotros</h2>
+  <div>
+    <p>MedAlert es un proyecto académico del curso HCI for UX Design de la Universidad Peruana de Ciencias Aplicadas (UPC).</p>
+    <p>Diseñamos dos recorridos. El de consumidores guía la revisión de un empaque y ayuda a preparar una consulta en la farmacia. El de farmacias permite practicar la revisión de lotes, el registro de observaciones y el seguimiento de incidencias con datos de ejemplo.</p>
+  </div>
+</section>
+</main>
+<footer>MedAlert · Proyecto académico de HCI for UX Design</footer>
+</body>
+</html>

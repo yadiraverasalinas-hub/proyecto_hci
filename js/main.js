@@ -14,6 +14,7 @@ const trail = [];
 const scheduled = new Set();
 const variants = new Map();
 let active, layout = 'auto', loadVersion = 0, messageTimer, deleting;
+let pharmacyAccess = false;
 const storeKey = 'medalert-figma-v1';
 let saved;
 try { saved = JSON.parse(localStorage.getItem(storeKey)) || {}; } catch { saved = {}; }
@@ -44,6 +45,7 @@ function fit() {
 new ResizeObserver(fit).observe(stage);
 function go(id, push=true, transition=null) {
   const page=byId.get(id); if(!page) return;
+  if (page.kind === 'web' && !pharmacyAccess) return;
   if(push && active && active.id!==id) trail.push(active.id);
   if(window.speechSynthesis) speechSynthesis.cancel();
   for(const timer of scheduled) clearTimeout(timer); scheduled.clear();
@@ -202,4 +204,14 @@ if (window.location?.search === '?modo=persona') {
   const root = document.querySelector('#web-app');
   root.hidden = false;
   window.MedAlertConsumer.open(root, () => location.assign('index.html'));
-} else useLayout(edition || (['web','celular'].includes(location.hash.slice(1))?location.hash.slice(1):'auto'));
+} else {
+  window.MedAlertPharmacy.open(() => {
+    pharmacyAccess = true;
+    useLayout(edition || 'web');
+  }, () => {
+    pharmacyAccess = false;
+    window.MedAlertWeb.leave();
+    trail.length = 0;
+    active = undefined;
+  });
+}

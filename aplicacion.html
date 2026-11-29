@@ -18,6 +18,7 @@
   <script defer src="js/camera.js"></script>
   <script defer src="js/web-app.js"></script>
   <script defer src="js/consumer-app.js"></script>
+  <script defer src="js/pharmacy-login.js"></script>
   <script defer src="js/main.js"></script>
 </head>
 <body>
@@ -30,12 +31,24 @@
     <span class="edition">Web de farmacia</span>
   </header>
   <main class="stage" aria-label="MedAlert">
-    <svg id="display" xmlns="http://www.w3.org/2000/svg" aria-label="MedAlert">
+    <svg id="display" xmlns="http://www.w3.org/2000/svg" aria-label="MedAlert" hidden>
       <defs id="geometry"></defs>
       <g id="layers"></g>
     </svg>
     <img id="local-photo" alt="Captura elegida en este dispositivo" hidden>
     <section id="local-items"></section>
+    <section class="pharmacy-login" hidden aria-labelledby="pharmacy-login-title">
+      <img class="medalert-logo" src="assets/images/medalert-logo.png" alt="MedAlert">
+      <h1 id="pharmacy-login-title">Inicio de sesión para farmacias</h1>
+      <p>Usa la clave que te entregó el equipo de MedAlert para acceder al entorno de demostración.</p>
+      <form method="post">
+        <label for="pharmacy-password">Clave de farmacia</label>
+        <input id="pharmacy-password" name="password" type="password" autocomplete="current-password" required maxlength="256">
+        <button type="submit" class="button button-primary">Iniciar sesión</button>
+      </form>
+      <p role="status"></p>
+      <a href="index.html">Volver al inicio</a>
+    </section>
     <div id="web-app" hidden></div>
   </main>
   <aside class="demo">Entorno académico · Datos y alertas de ejemplo</aside>

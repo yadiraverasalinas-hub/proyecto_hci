@@ -66,10 +66,34 @@ test('static server serves the app but not dotfiles or backend source', async ()
     assert.equal(iconBytes.readUInt16LE(2), 1);
     assert.equal(iconBytes.readUInt16LE(4), 3);
 
-    for (const pathname of ['/.env', '/.env.example', '/server.js']) {
+    for (const pathname of ['/.env', '/.env.example', '/server.js', '/pharmacy-sessions.js']) {
       const response = await fetch(`${baseUrl}${pathname}`);
       assert.equal(response.status, 404);
     }
+  });
+});
+
+test('pharmacy login validates the shared password, requires a session and revokes it on logout', async () => {
+  const password = 'a-private-test-password';
+  const server = createServer({ env: { PHARMACY_PASSWORD: password } });
+  await withServer(server, async baseUrl => {
+    const url = `${baseUrl}/api/pharmacy/session`;
+    const login = value => fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password: value })
+    });
+    assert.equal((await fetch(url)).status, 401);
+    assert.equal((await login('wrong password')).status, 401);
+    const response = await login(password);
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get('cache-control'), 'no-store');
+    const { token, expiresAt } = await response.json();
+    const headers = { Authorization: `Bearer ${token}` };
+    assert.ok(expiresAt > Date.now());
+    assert.equal((await fetch(url, { headers })).status, 200);
+    assert.equal((await fetch(url, { headers, method: 'DELETE' })).status, 204);
+    assert.equal((await fetch(url, { headers })).status, 401);
   });
 });
 

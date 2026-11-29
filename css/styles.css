@@ -583,9 +583,9 @@ dialog#confirm-action{width:min(90vw,480px);padding:24px;border:1px solid #d5e0e
 
 /* Página de entrada y navegación compartida */
 body.landing{height:auto;min-height:100vh;background:#f7fafc;color:#0b3558}
-.land-nav,.land-hero,.land-how,.landing footer{width:min(calc(100% - 40px),1120px);margin-inline:auto}
+.land-nav,.land-hero,.land-how,.land-section,.landing footer{width:min(calc(100% - 40px),1120px);margin-inline:auto}
 .land-nav{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:22px 0;border-bottom:1px solid #d8e5eb}
-.land-nav .medalert-logo{width:145px;height:auto}.land-nav nav{display:flex;align-items:center;gap:25px}
+.land-nav .medalert-logo{width:145px;height:auto}.land-nav nav{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:12px 25px}
 .landing a,.mode-switch{text-decoration:none}.land-nav a{color:#0b3558;font-weight:600}
 .land-nav .land-access{border:1px solid #a4bdc3;border-radius:9px;padding:11px 15px}
 .land-hero{display:grid;grid-template-columns:1fr .92fr;align-items:center;gap:clamp(30px,6vw,85px);padding:clamp(36px,6vw,75px) 0}
@@ -596,6 +596,25 @@ body.landing{height:auto;min-height:100vh;background:#f7fafc;color:#0b3558}
 .land-how{border-top:1px solid #cfdee3;padding:26px 0}.land-how h2{font-size:28px;margin:0 0 14px}
 .land-how ol{display:grid;grid-template-columns:repeat(3,1fr);gap:28px;padding:0;list-style-position:inside}
 .land-how li::marker{color:#18725e;font-weight:700}.land-how p{line-height:1.6;margin:6px 0;color:#425f71}.landing footer{padding:18px 0;border-top:1px solid #cbdde2;font-size:13px}
+.land-section{padding:clamp(24px,5vw,52px) 0;border-top:1px solid #cfdee3}
+.land-section h2{margin:0;font-size:clamp(24px,3vw,32px);line-height:1.2}
+.land-faq,.land-about{display:grid;grid-template-columns:minmax(210px,.6fr) minmax(0,1.4fr);gap:20px 36px}
+.land-questions{display:grid;gap:8px}
+.land-questions details{border:1px solid #d8e5eb;border-radius:10px;background:#fff}
+.land-questions summary{cursor:pointer;font-weight:600;padding:14px 16px}
+.land-questions summary::marker{color:#156e5a}
+.land-questions summary:focus-visible{outline:3px solid #156e5a;outline-offset:2px;border-radius:10px}
+.land-questions p,.land-about p{line-height:1.65;color:#425f71;margin:0}
+.land-questions p{padding:0 16px 14px}.land-questions p a{text-decoration:underline}
+.land-about p+p{margin-top:12px}
+.pharmacy-login{width:min(calc(100% - 32px),460px);margin:clamp(24px,8vh,96px) auto;padding:clamp(20px,5vw,36px);border:1px solid #d8e5eb;border-radius:16px;background:#fff}
+.pharmacy-login .medalert-logo{width:145px;height:auto}
+.pharmacy-login h1{font-size:clamp(23px,4vw,30px);line-height:1.2;margin:16px 0 10px}
+.pharmacy-login p{line-height:1.55;color:#425f71}
+.pharmacy-login form{display:grid;gap:10px;margin:20px 0;font-weight:600}
+.pharmacy-login input{font:inherit;width:100%;min-height:44px;border:1px solid #a4bdc3;border-radius:8px;padding:8px 12px}
+.pharmacy-login a{color:#0b3558;font-weight:600}
+.pharmacy-login [role="status"]:empty{display:none}
 .button-primary{background:#16745e;border-color:#16745e}.consumer-actions{align-items:center}.consumer-shell .button{white-space:normal}
 .consumer-shell h1:focus{outline:none}.consumer-field-help{margin:0}.help-details{padding:9px 12px;background:#fff;border:1px solid #b7cbd5;border-radius:8px}.help-details summary{cursor:pointer;font-weight:600;color:#154762}.help-details p{margin:7px 0;line-height:1.5}
 .consumer-shell textarea.summary-copy{width:100%;min-height:150px;padding:12px;border:1px solid #8ea8b3;border-radius:8px;font:inherit}
@@ -604,6 +623,12 @@ body.landing{height:auto;min-height:100vh;background:#f7fafc;color:#0b3558}
 .high-contrast :is(.consumer-header p,.consumer-result p,.consumer-data-row small,.consumer-stepper li){color:#223846}.high-contrast .consumer-result{background:#fff1bf}
 #web-screen-picker{display:none}.web-content,.consumer-actions>*{min-width:0}.consumer-notice a{color:#0b4467}
 @media(max-width:720px){.land-nav{align-items:center}.land-nav nav{gap:5px}.land-nav a[href^="#"]{display:none}.land-nav .medalert-logo{width:110px}.land-hero{grid-template-columns:1fr;gap:25px}.land-hero figure img{aspect-ratio:1.9}.land-how ol{grid-template-columns:1fr;gap:15px}.consumer-stepper{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.consumer-stepper li{min-width:0;flex-direction:row}.consumer-shell .consumer-actions{align-items:stretch}.consumer-controls{align-items:center}.consumer-shell{overflow-wrap:anywhere}}
+@media(max-width:720px){
+  .land-faq,.land-about{grid-template-columns:1fr}
+  .land-nav{flex-wrap:wrap}
+  .land-nav nav{justify-content:flex-start;gap:8px 14px;font-size:14px}
+  .land-nav a[href^="#"]{display:inline-flex;padding-block:8px}
+}
 .consumer-navigation{display:flex;align-items:flex-start;gap:8px;flex-wrap:wrap;justify-content:flex-end}.consumer-navigation .help-details summary{line-height:24px}.consumer-navigation .consumer-controls{max-width:320px;align-items:center;margin-top:10px;justify-content:flex-start}
 .consumer-form>.catalog-output{grid-column:1/-1}.consumer-shell a.button{text-decoration:none}.field-group .help-details{font-size:.87em;margin-top:4px}
 .progress-card #continue-checklist{margin-top:12px}.filter-empty{padding:14px 18px}.gemini-analysis[hidden]{display:none}

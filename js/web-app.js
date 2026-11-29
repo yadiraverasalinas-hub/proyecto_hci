@@ -415,6 +415,7 @@ window.MedAlertWeb = (() => {
     const sidebarNote = element('div', 'sidebar-note');
     sidebarNote.append(element('span', 'note-mark', 'i'), element('div', '', 'Datos de demostración · No ingreses información personal'));
     sidebar.append(sidebarNote);
+    sidebar.append(button('Cerrar sesión', 'button button-secondary', () => window.MedAlertPharmacy.close()));
 
     const content = element('section', 'web-content');
     const topbar = element('header', 'web-topbar');

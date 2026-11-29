@@ -122,7 +122,8 @@ test('the web entry point renders the main menu before any workflow screen', () 
           { kind: 'web', id: '37:435', name: 'Contraste' }
         ]
       },
-      MedAlertWeb: { render: id => renderCalls.push(id) }
+      MedAlertWeb: { render: id => renderCalls.push(id) },
+      MedAlertPharmacy: { open: onLogin => onLogin() }
     },
     localStorage: { getItem: () => null },
     Option: class {},

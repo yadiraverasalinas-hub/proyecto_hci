@@ -3,6 +3,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const http = require('node:http');
+const { createPharmacySessions } = require('./pharmacy-sessions.js');
 
 const ROOT = __dirname;
 const MAX_BODY_BYTES = 64 * 1024;
@@ -307,19 +308,26 @@ async function handleRequest(request, response, options) {
   response.setHeader('Referrer-Policy', 'no-referrer');
 
   const url = new URL(request.url, 'http://127.0.0.1');
-  if (['/api/health', '/api/analyze-medicine'].includes(url.pathname)) {
+  const pharmacySession = url.pathname === '/api/pharmacy/session';
+  if (pharmacySession || ['/api/health', '/api/analyze-medicine'].includes(url.pathname)) {
     response.setHeader('Vary', 'Origin');
     const origin = request.headers.origin;
     if (origin && origin === options.env.FRONTEND_ORIGIN) {
       response.setHeader('Access-Control-Allow-Origin', origin);
       if (request.method === 'OPTIONS') {
-        response.setHeader('Access-Control-Allow-Methods', url.pathname === '/api/health' ? 'GET' : 'POST');
-        response.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+        const methods = pharmacySession ? 'GET, POST, DELETE' : url.pathname === '/api/health' ? 'GET' : 'POST';
+        response.setHeader('Access-Control-Allow-Methods', methods);
+        response.setHeader('Access-Control-Allow-Headers', pharmacySession ? 'Content-Type, Authorization' : 'Content-Type');
         response.writeHead(204);
         response.end();
         return;
       }
     }
+  }
+  if (pharmacySession) {
+    response.setHeader('Cache-Control', 'no-store');
+    await options.pharmacy(request, response);
+    return;
   }
   if (url.pathname === '/api/health') {
     if (request.method !== 'GET') {
@@ -391,6 +399,7 @@ function createServer(options = {}) {
   let activeRequests = 0;
   const configuration = {
     env,
+    pharmacy: createPharmacySessions({ password: env.PHARMACY_PASSWORD, HttpError, readJsonBody, sendJson }),
     async analyze(transcript, catalogDifferences, response) {
       if (!env.GEMINI_API_KEY?.trim()) {
         return analyzeTranscript(transcript, catalogDifferences, env, fetchImpl);
