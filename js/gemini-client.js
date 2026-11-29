@@ -1,6 +1,10 @@
 'use strict';
 
 window.MedAlertGemini = (() => {
+  const apiBase = window.location.hostname === 'yadiraverasalinas-hub.github.io'
+    ? 'https://medalert-api-0vmi.onrender.com'
+    : '';
+
   function createElement(tag, className, text) {
     const node = document.createElement(tag);
     if (className) node.className = className;
@@ -15,13 +19,13 @@ window.MedAlertGemini = (() => {
 
     let response;
     try {
-      response = await fetch('/api/analyze-medicine', {
+      response = await fetch(`${apiBase}/api/analyze-medicine`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ transcript, catalogDifferences })
       });
     } catch {
-      throw new Error('No se pudo conectar con la API local. Inicia el servidor Node y vuelve a intentarlo.');
+      throw new Error('No se pudo conectar con la API. Vuelve a intentarlo en unos segundos.');
     }
 
     let payload;
@@ -158,8 +162,8 @@ window.MedAlertGemini = (() => {
     });
     // Only show the optional server feature when its configuration is available.
     panel.hidden = true;
-    if (['localhost','127.0.0.1','[::1]'].includes(location.hostname)) {
-      fetch('/api/health').then(response => response.ok ? response.json() : null)
+    if (window.location.protocol !== 'file:') {
+      fetch(`${apiBase}/api/health`).then(response => response.ok ? response.json() : null)
         .then(health => { if (health?.configured) panel.hidden = false; }).catch(() => {});
     }
     panel.append(analyze, status, output);

@@ -23,6 +23,33 @@ test('health endpoint reports configuration without exposing credentials', async
   });
 });
 
+test('allows GitHub Pages to read health and preflight analysis for the configured origin', async () => {
+  const origin = 'https://yadiraverasalinas-hub.github.io';
+  const server = createServer({ env: { FRONTEND_ORIGIN: origin } });
+  await withServer(server, async baseUrl => {
+    const health = await fetch(`${baseUrl}/api/health`, { headers: { Origin: origin } });
+    assert.equal(health.headers.get('access-control-allow-origin'), origin);
+    assert.equal(health.headers.get('vary'), 'Origin');
+    assert.deepEqual(await health.json(), { configured: false });
+
+    const preflight = await fetch(`${baseUrl}/api/analyze-medicine`, {
+      method: 'OPTIONS',
+      headers: {
+        Origin: origin,
+        'Access-Control-Request-Method': 'POST',
+        'Access-Control-Request-Headers': 'content-type'
+      }
+    });
+    assert.equal(preflight.status, 204);
+    assert.equal(preflight.headers.get('access-control-allow-origin'), origin);
+    assert.equal(preflight.headers.get('access-control-allow-methods'), 'POST');
+    assert.equal(preflight.headers.get('access-control-allow-headers'), 'Content-Type');
+
+    const unrelated = await fetch(`${baseUrl}/api/health`, { headers: { Origin: 'https://example.org' } });
+    assert.equal(unrelated.headers.get('access-control-allow-origin'), null);
+  });
+});
+
 test('static server serves the app but not dotfiles or backend source', async () => {
   const server = createServer({ env: {} });
   await withServer(server, async baseUrl => {

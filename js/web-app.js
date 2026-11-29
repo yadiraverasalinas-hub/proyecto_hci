@@ -881,6 +881,8 @@ window.MedAlertWeb = (() => {
         ocrOutput.append(transcript);
         const evidence = window.MedAlertOCR.renderFieldEvidence(fieldEvidence);
         if (evidence) ocrOutput.append(evidence);
+        const analysis = window.MedAlertGemini.createAnalysisPanel(results);
+        if (analysis) ocrOutput.append(analysis);
         renderCatalog();
         const confidence = results.map(result => result.confidence).filter(Number.isFinite);
         const confidenceNote = confidence.length

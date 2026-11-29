@@ -389,6 +389,8 @@ window.MedAlertConsumer = (() => {
       app.append(recognizedText);
       const evidence = window.MedAlertOCR.renderFieldEvidence(state.ocrEvidence);
       if (evidence) app.append(evidence);
+      const analysis = window.MedAlertGemini.createAnalysisPanel(state.ocrResults);
+      if (analysis) app.append(analysis);
     }
     const form = element('form', 'consumer-form');
     for (const [label, key, options] of [
