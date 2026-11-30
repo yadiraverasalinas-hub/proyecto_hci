@@ -573,6 +573,9 @@ dialog#confirm-action{width:min(90vw,480px);padding:24px;border:1px solid #d5e0e
 #camera video{width:min(76vw,360px);max-height:50vh;object-fit:contain;background:#182331;border-radius:8px}
 .consumer-field-help{color:#79571a;font-size:inherit;font-weight:400}
 .consumer-result .button{margin-top:12px}
+.consumer-result-reasons{margin:10px 0;padding-inline-start:1.25em;line-height:1.55;font-size:calc(16px * var(--consumer-scale, 1))}
+.consumer-result p.consumer-result-scope,.consumer-result p.consumer-result-next{margin-top:8px}
+.consumer-result-next{font-weight:600}
 
 /* Página de entrada y navegación compartida */
 body.landing{height:auto;min-height:100vh;background:#f7fafc;color:#0b3558}

@@ -449,7 +449,18 @@ if (require.main === module) {
   if (!Number.isInteger(port) || port < 1 || port > 65535) {
     throw new Error('PORT debe ser un puerto válido entre 1 y 65535.');
   }
-  createServer().listen(port, host, () => {
+  const hasPharmacySettings = Object.entries(process.env).some(([name, value]) => name.startsWith('PHARMACY_') && value);
+  const localDemo = ['127.0.0.1', '::1'].includes(host) &&
+    process.env.NODE_ENV !== 'production' && !process.env.RENDER && !hasPharmacySettings;
+  const env = localDemo ? {
+    ...process.env,
+    PHARMACY_CODE: 'medalert-demo',
+    PHARMACY_NAME: 'Farmacia MedAlert Demo',
+    PHARMACY_ADMIN_PASSWORD: 'demo-admin-2026',
+    PHARMACY_PHARMACIST_PASSWORD: 'demo-titular-2026',
+    PHARMACY_VIEWER_PASSWORD: 'demo-consulta-2026'
+  } : process.env;
+  createServer({ env }).listen(port, host, () => {
     console.log(`MedAlert disponible en http://${host}:${port}`);
   });
 }

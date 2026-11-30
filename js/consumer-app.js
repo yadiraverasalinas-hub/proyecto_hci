@@ -131,11 +131,11 @@ window.MedAlertConsumer = (() => {
     file.tabIndex = -1;
     file.setAttribute('aria-label', `Subir foto de ${label.toLowerCase()}`);
     file.addEventListener('change', () => savePhoto(side, file.files[0]));
-    const camera = button('Abrir cámara', 'button button-primary', () => {
+    const camera = button(state[side] ? 'Volver a tomar foto' : 'Abrir cámara', 'button button-primary', () => {
       const filename = side === 'front' ? 'frente.jpg' : 'reverso.jpg';
       window.MedAlertCamera.open(label, filename, photo => savePhoto(side, photo));
     });
-    const upload = button('Subir foto', 'button button-secondary', () => file.click());
+    const upload = button(state[side] ? 'Reemplazar foto' : 'Subir foto', 'button button-secondary', () => file.click());
     card.append(file, camera, upload);
     if (state[side]) {
       card.append(preview(state[side], label));
@@ -247,6 +247,7 @@ window.MedAlertConsumer = (() => {
   }
 
   async function runOcr() {
+    if (!state.front || !state.back || !state.captureConfirmed || state.ocrStatus === 'working') return;
     const runId = ++state.ocrRunId;
     state.ocrStatus = 'working';
     state.ocrMessage = 'Preparando OCR local…';
@@ -257,7 +258,7 @@ window.MedAlertConsumer = (() => {
     const images = [
       { side: 'front', label: 'Frente', file: state.front },
       { side: 'back', label: 'Reverso', file: state.back }
-    ].filter(image=>image.file);
+    ];
     try {
       const results = await window.MedAlertOCR.recognizeImages(images, progress => updateOcrProgress(runId, progress));
       if (runId !== state.ocrRunId) return;
@@ -289,7 +290,7 @@ window.MedAlertConsumer = (() => {
       const recognized = results.filter(result => result.text);
       state.ocrStatus = recognized.length ? 'complete' : 'empty';
       state.ocrMessage = recognized.length
-        ? (images.length===1?'Lectura parcial de una cara. Puedes añadir la otra o revisar los datos.':'Lectura terminada. Revisa y corrige cada sugerencia antes de continuar.')
+        ? 'Lectura terminada. Revisa y corrige cada sugerencia antes de continuar.'
         : 'No se encontró texto legible. Puedes continuar e ingresar los datos manualmente.';
       state.ocrMessage += ' '+state.aiMessage;
       render();
@@ -341,7 +342,10 @@ window.MedAlertConsumer = (() => {
     const ocrStatus = element('p', 'ocr-status');
     ocrStatus.setAttribute('role', 'status');
     ocrStatus.setAttribute('aria-live', 'polite');
-    ocrStatus.textContent = state.ocrMessage || (!state.front ? 'Añade el frente del empaque.' : !state.back ? 'Falta el reverso. Conservamos la foto del frente.' : 'Confirma la legibilidad de las dos fotos para leer los datos.');
+    ocrStatus.textContent = state.ocrMessage || (!state.front
+      ? state.back ? 'Falta el frente. Conservamos la foto del reverso.' : 'Añade las fotos del frente y del reverso.'
+      : !state.back ? 'Falta el reverso. Conservamos la foto del frente.'
+      : state.captureConfirmed ? 'Las dos fotos están listas para leer.' : 'Confirma la legibilidad de las dos fotos para leer los datos.');
     app.append(ocrStatus);
     if (state.feedback) {
       const error = element('p', 'consumer-error');
@@ -352,11 +356,6 @@ window.MedAlertConsumer = (() => {
     read.prepend(window.MedAlertWeb.icon('info'));
     read.disabled = !(state.front && state.back && state.captureConfirmed) || state.ocrStatus === 'working';
     app.append(read);
-    if (Boolean(state.front)!==Boolean(state.back)) {
-      const partial=button('Leer solo esta cara','button button-secondary',()=>{void runOcr();});
-      partial.disabled=state.ocrStatus==='working';
-      app.append(partial);
-    }
     const next = button('Escribir los datos', 'button button-secondary', () => {
       if (state.ocrStatus === 'working') { state.ocrRunId++; state.ocrStatus = 'idle'; state.ocrMessage = ''; }
       state.step = 'data';
@@ -541,22 +540,35 @@ window.MedAlertConsumer = (() => {
 
   function resultSummary() {
     const expired = isExpired(state.data.expiry);
-    if (expired) return {
-      title: 'Revisión necesaria',
-      description: 'La fecha ingresada parece vencida. No uses el medicamento hasta aclararlo con un farmacéutico o profesional de salud.'
-    };
-    if (state.signals.length) return {
-      title: 'Revisión necesaria',
-      description: 'Registraste señales visibles en el empaque. Antes de usar el producto, consulta a tu farmacia y lleva el empaque para que lo revisen.'
-    };
-    if (state.visual?.findings.length) return {
-      title:'Sugerencia visual pendiente de confirmar',
-      description:'La IA identificó un aspecto del empaque que conviene revisar. Compara la señal con la caja y consulta en tu farmacia si persiste la duda.'
-    };
+    const reasons = [];
+    if (expired) {
+      const [year, month] = state.data.expiry.split('-');
+      reasons.push(`La fecha de vencimiento ingresada (${month}/${year}) ya pasó.`);
+    }
+    for (const signal of signalNames()) reasons.push(`Señal que marcaste: ${signal}.`);
     return {
-      title: 'Autenticidad no confirmada',
-      description: 'Los datos ingresados no sustituyen una consulta oficial. Verifica el producto y su registro con un farmacéutico o fuente oficial antes de usarlo.'
+      reasons,
+      nextStep: reasons.length
+        ? 'Lleva el empaque a tu farmacia y muestra los motivos de revisión antes de usar el producto.'
+        : 'Si tienes dudas, lleva el empaque y los datos de la revisión a tu farmacia.'
     };
+  }
+
+  function appendResultSummary(card, summary) {
+    card.append(element('h2', '', summary.reasons.length ? 'Hay datos que debes revisar' : 'Autenticidad no confirmada'));
+    if (summary.reasons.length) {
+      const reasons = element('ul', 'consumer-result-reasons');
+      for (const reason of summary.reasons) reasons.append(element('li', '', reason));
+      card.append(reasons);
+      if (state.signalNote) card.append(element('p', '', `Nota sobre el empaque: ${state.signalNote}`));
+    } else {
+      card.append(element('p', '', 'En esta revisión no marcaste señales en el empaque y la fecha ingresada no aparece vencida.'));
+    }
+    const scope = element('p', 'consumer-result-scope');
+    scope.textContent = summary.reasons.length
+      ? 'Este resumen usa los datos que ingresaste. La lectura del empaque no confirma su autenticidad.'
+      : 'La lectura del empaque solo resume los datos disponibles.';
+    card.append(scope, element('p', 'consumer-result-next', summary.nextStep));
   }
 
   function normalizeText(value) {
@@ -567,15 +579,11 @@ window.MedAlertConsumer = (() => {
     const app = shell('Resumen de la revisión', 'Comprueba los datos ingresados y confirma explícitamente lo que has revisado.');
     const summary = resultSummary();
     const card = element('section', 'consumer-result needs-review');
-    card.append(window.MedAlertWeb.icon('warning'), element('span', 'consumer-eyebrow', 'Resultado local · Sin validación externa'), element('h2', '', summary.title), element('p', '', summary.description));
+    card.append(window.MedAlertWeb.icon('warning'));
+    appendResultSummary(card, summary);
     card.append(button('Ver próximos pasos y opciones de consulta', 'button button-primary', () => { state.step = 'support'; render(); }));
     app.append(card);
     if(state.front || state.back) app.append(photoAssistance());
-    if (state.signals.length) {
-      const warning = element('p', 'consumer-warning');
-      warning.append(window.MedAlertWeb.icon('warning'), element('span', '', `Señales marcadas: ${signalNames().join(', ')}.${state.signalNote ? ` Nota: ${state.signalNote}` : ''}`));
-      app.append(warning);
-    }
     const verification = element('section', 'consumer-verification');
     verification.append(element('h2', '', 'Datos que ingresaste'));
     for (const [label, key] of [
@@ -654,7 +662,8 @@ window.MedAlertConsumer = (() => {
   function renderSupport() {
     const app = shell('Próximos pasos y opciones de consulta', 'Conserva el empaque y lleva los datos del lote a tu farmacia.');
     const note = element('section', 'consumer-result needs-review');
-    note.append(window.MedAlertWeb.icon('info'),element('h2','',resultSummary().title),element('p','',resultSummary().description));
+    note.append(window.MedAlertWeb.icon('info'));
+    appendResultSummary(note, resultSummary());
     app.append(note);
     const summary = [
       'Revisión parcial de MedAlert · Autenticidad no confirmada',

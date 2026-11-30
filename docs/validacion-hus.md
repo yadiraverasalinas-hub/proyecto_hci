@@ -52,14 +52,14 @@ Por lo tanto, **la web todavía no cumple todas las HUs Must**. El OCR propone d
 
 | HU | Estado | Evidencia y brecha |
 |---|---|---|
-| HU-001 | Funcional en demo local | El modo consumidor permite seleccionar una foto del frente y otra del reverso, ver ambas y confirmar que son legibles. Las fotos solo permanecen en memoria mientras la pestaña está abierta. |
+| HU-001 | Funcional en demo local | Cada cara tiene cámara, carga de archivo y vista previa. Reemplazar una imagen conserva la otra y obliga a confirmar de nuevo. El OCR solo se habilita con las dos fotos y la confirmación de legibilidad. |
 | HU-002 | Parcial | Hay instrucciones antes de la captura, pero no hay guía superpuesta en cámara ni validación automática de encuadre/legibilidad. |
 | HU-004 | Parcial | Tesseract.js reconoce texto en español e inglés y propone nombre/concentración, presentación, fabricante, lote, vencimiento y registro a partir de las fotos. La extracción por patrones puede omitir o leer mal formatos del empaque; cada campo y la transcripción requieren revisión. |
 | HU-005 | Funcional en demo local | Las sugerencias OCR aparecen en campos editables; al volver a leer, se conservan los cambios manuales. También se puede completar todo manualmente. |
 | HU-007 | Parcial | El backend local puede enviar la transcripción OCR a Gemini para señalar contradicciones textuales, solo tras una acción explícita. No se envían fotos ni se analizan señales visuales, y hace falta configurar una clave nueva en `.env`; esto no detecta falsificaciones. |
 | HU-008 | No cumple | No se consulta el registro sanitario ni el fabricante en fuentes oficiales. |
 | HU-009 | No cumple | Los estados y alertas visibles son datos de demostración; no se consultan alertas sanitarias por producto. |
-| HU-010 | No cumple | No se presenta un nivel de riesgo sanitario validado; el modo consumidor deja claro que la autenticidad/seguridad no está confirmada. |
+| HU-010 | Funcional en demo local | El resultado enumera el vencimiento pasado y todas las señales marcadas, muestra los datos revisados y ofrece un acceso a los próximos pasos. Cuando no hay advertencias, muestra «Autenticidad no confirmada». |
 | HU-011 | Parcial | Si se ingresa una fecha vencida o una señal del empaque, se recomienda consultar a un profesional; no hay recomendación basada en un resultado oficial. |
 | HU-012 | Parcial | El resumen muestra cada dato y aclara que fue ingresado manualmente y no está validado; no existe detalle de una consulta externa por campo. |
 | HU-017 | Funcional en demo local | El modo consumidor guía en pasos de captura, datos, empaque y resultado. |
@@ -69,7 +69,7 @@ Por lo tanto, **la web todavía no cumple todas las HUs Must**. El OCR propone d
 | HU-022 | Parcial | Se compara literalmente el texto ingresado del medicamento con la indicación ingresada; no se evalúa pertinencia clínica. |
 | HU-023 | Funcional en demo local | Compara sugerencias OCR/editadas con 30 registros demo y muestra hasta tres candidatos, similitud textual y diferencias de concentración, presentación, fabricante o registro ficticio. Las coincidencias solo por presentación se identifican como tales para no confundirlas con similitud de nombre. No confirma identidad ni sustituye una búsqueda oficial; el catálogo no es exhaustivo. |
 | HU-024 | Funcional en demo local | El usuario ingresa vencimiento y la web indica si la fecha parece vencida según el calendario local. |
-| HU-025 | Funcional en demo local | Se muestra un resumen con explicación simple y opciones prudentes; no certifica el producto. |
+| HU-025 | Funcional en demo local | El resumen explica en palabras sencillas el vencimiento pasado, las señales marcadas o su ausencia. Indica el alcance de los datos y ofrece próximos pasos acordes con lo observado. |
 | HU-026 | Funcional en demo local | Se requieren dos confirmaciones explícitas (identidad/concentración y presentación) antes de confirmar la revisión. |
 | HU-027 | Funcional en demo local | Se puede detener el flujo, volver al resumen o borrar las fotos de la sesión y ver opciones de consulta; no hay contacto integrado. |
 | HU-033 | Funcional en demo local | “Nueva recepción” aparece una sola vez por pantalla. El modo rápido permite ingresar varios bultos por guía y ofrece lectura OCR opcional desde fotos en el mismo formulario; las capturas siguen siendo locales y requieren revisión manual. |

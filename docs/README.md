@@ -12,6 +12,20 @@ Para fotografiar el empaque, pulsa **Abrir cámara**, concede el permiso y pulsa
 
 ## Acceso de demostración para farmacias
 
+### Credenciales predeterminadas en localhost
+
+Con `node server.js` y sin variables de farmacia configuradas, abre [Acceso para farmacias](http://127.0.0.1:4173/aplicacion.html?modo=farmacia). Usa el código **`medalert-demo`** y selecciona el perfil según la clave que quieras probar.
+
+| Perfil | Clave local de demostración |
+| --- | --- |
+| Administrador | `demo-admin-2026` |
+| Farmacéutico titular | `demo-titular-2026` |
+| Consulta | `demo-consulta-2026` |
+
+### Credenciales para un despliegue
+
+Las claves predeterminadas solo están habilitadas con el servidor local. Para publicar en Render, usa claves propias y guárdalas en **Environment**.
+
 Configura `PHARMACY_CODE` y `PHARMACY_NAME` con el código y el nombre de la farmacia. Para cada perfil que quieras habilitar, define una clave distinta de al menos 12 caracteres en su variable correspondiente.
 
 | Perfil | Variable | Accesos |
@@ -28,7 +42,7 @@ La instalación representa una farmacia de demostración. Las claves se asignan 
 
 1. Descomprime el ZIP. Sube el **contenido** de `MedAlert-main` a la raíz de la rama `main` de `yadiraverasalinas-hub/proyecto_hci`. Comprueba que `index.html`, `aplicacion.html`, `assets` y `js` queden al mismo nivel. Incluye los archivos grandes de `assets/vision` y `assets/ocr` como binarios normales.
 2. En **Settings → Pages**, selecciona **Deploy from a branch → main → / (root)**. Abre la URL que aparezca al terminar. Usa un navegador moderno con WebAssembly SIMD. En la primera revisión la página descarga los modelos desde el mismo sitio.
-3. En **Verificar un medicamento → Tomar o subir fotos**, selecciona el frente. La revisión visual empieza sola. Pulsa **Leer solo esta cara**, o añade el reverso, confirma la legibilidad y pulsa **Leer datos de las fotos**.
+3. En **Verificar un medicamento → Tomar o subir fotos**, añade el frente y el reverso. Revisa las dos vistas previas, confirma que ambas se leen y pulsa **Leer datos de las fotos**. Si tienes una sola foto, puedes conservarla y escribir los datos manualmente.
 4. En **Revisar datos reconocidos**, comprueba el nombre, la presentación y la transcripción. El sistema asigna automáticamente los valores identificables; si falta uno, corrige el campo o repite la foto. En **Empaque**, contrasta cada observación de la IA con la caja antes de marcarla.
 5. En **admin.html**, configura un código local de al menos ocho caracteres. Allí puedes editar una de las 30 referencias o agregar otra. Los cambios se conservan en ese navegador y se reflejan en la comparación del consumidor y de la farmacia. Cuando no haya coincidencia automática, la persona puede seleccionar una referencia del listado para contrastarla.
 
