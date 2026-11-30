@@ -399,7 +399,7 @@ function createServer(options = {}) {
   let activeRequests = 0;
   const configuration = {
     env,
-    pharmacy: createPharmacySessions({ password: env.PHARMACY_PASSWORD, HttpError, readJsonBody, sendJson }),
+    pharmacy: createPharmacySessions({ env, HttpError, readJsonBody, sendJson }),
     async analyze(transcript, catalogDifferences, response) {
       if (!env.GEMINI_API_KEY?.trim()) {
         return analyzeTranscript(transcript, catalogDifferences, env, fetchImpl);

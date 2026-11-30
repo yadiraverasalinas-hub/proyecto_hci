@@ -108,7 +108,7 @@ window.MedAlertWeb = (() => {
     '50:582': { section: 'Cuarentena', eyebrow: 'Control de calidad / Cuarentena', title: 'Lotes en cuarentena', description: 'Mantén separados los productos que requieren una revisión.' },
     '42:166': { section: 'Historial', eyebrow: 'Consultas / Historial', title: 'Historial de acciones', description: 'Revisa la fecha, el bulto y el motivo de cada acción registrada.' },
     '42:488': { section: 'Reportes', eyebrow: 'Consultas / Reportes', title: 'Indicadores de recepción', description: 'Un resumen del trabajo registrado en este entorno de demostración.' },
-    '42:723': { section: 'Responsabilidades', eyebrow: 'Administración / Permisos', title: 'Guía de responsabilidades', description: 'Consulta las tareas de cada perfil en la simulación. Esta guía es informativa y no controla el acceso.' },
+    '42:723': { section: 'Responsabilidades', eyebrow: 'Administración / Permisos', title: 'Guía de responsabilidades', description: 'Consulta las funciones disponibles para cada perfil de farmacia.' },
     '2:5251': { section: 'Recepción', eyebrow: 'Operación diaria / Recepción', title: 'Detalle de recepción', description: 'Revisa los registros y las observaciones de esta entrega.' },
     '37:166': { section: 'Recepción', eyebrow: 'Operación diaria / Recepción', title: 'Recepción rápida', description: 'Captura consecutiva de bultos para una misma guía.' },
     '37:292': { section: 'Recepción', eyebrow: 'Recepción / Comprobaciones', title: 'Comprobaciones de recepción', description: 'Lista breve para revisar cada bulto de forma consistente.' },
@@ -129,6 +129,16 @@ window.MedAlertWeb = (() => {
     ['42:488', 'Reportes', 'report'],
     ['42:723', 'Responsabilidades', 'lock']
   ];
+  const roleLabels = { admin: 'Administrador', pharmacist: 'Farmacéutico titular', viewer: 'Consulta' };
+  const viewerRoutes = new Set(['50:166', '42:166']);
+  let pharmacySession;
+
+  function canAccess(id, role = pharmacySession?.role) {
+    if (!Object.hasOwn(routes, id)) return false;
+    if (role === 'admin') return true;
+    if (role === 'pharmacist') return id !== '42:723';
+    return role === 'viewer' && viewerRoutes.has(id);
+  }
   const workflows = {
     '2:5251': ['Detalle de recepción', 'Revisa los registros y las observaciones asociadas a esta entrega.', 'Volver a recepción', '2:5027'],
     '37:166': ['Recepción rápida', 'Registra varios bultos de una misma guía sin interrumpir el flujo de trabajo.', 'Iniciar captura', '37:435'],
@@ -330,8 +340,10 @@ window.MedAlertWeb = (() => {
   }
 
   function showDetails(record) {
-    selectedRecordId = record.id;
-    persistState();
+    if (canAccess('2:5027')) {
+      selectedRecordId = record.id;
+      persistState();
+    }
     const dialog = document.querySelector('#details');
     dialog.querySelector('h2').textContent = record.product;
     const body = dialog.querySelector('.details-body');
@@ -359,18 +371,19 @@ window.MedAlertWeb = (() => {
       ['Registrar acción', '41:414'],
       ['Ver constancia', '41:679']
     ]) {
+      if (!canAccess(destination)) continue;
       body.append(button(label, 'button button-secondary', () => {
         dialog.close();
         selectRecord(record, destination);
       }));
     }
-    if (record.status !== 'Observado') {
+    if (canAccess('41:166') && record.status !== 'Observado') {
       body.append(button('Marcar como observado', 'button button-primary', () => {
         dialog.close();
         selectRecord(record, '41:166');
       }));
     }
-    if (record.status !== 'En cuarentena') {
+    if (canAccess('41:414') && record.status !== 'En cuarentena') {
       body.append(button('Enviar a cuarentena', 'button button-secondary', () => {
         dialog.close();
         selectRecord(record, '41:414');
@@ -380,7 +393,6 @@ window.MedAlertWeb = (() => {
   }
 
   function makeShell(root, route) {
-    const picker = document.querySelector('.picker');
     root.replaceChildren();
     const sidebar = element('aside', 'web-sidebar');
     const brand = element('a', 'web-brand');
@@ -392,14 +404,18 @@ window.MedAlertWeb = (() => {
     logo.width = 1280;
     logo.height = 373;
     brand.append(logo);
-    brand.addEventListener('click', event => { event.preventDefault(); navigate('2:5027'); });
+    brand.addEventListener('click', event => {
+      event.preventDefault();
+      navigate(canAccess('2:5027') ? '2:5027' : '50:166');
+    });
     sidebar.append(brand);
     const pharmacy = element('div', 'pharmacy-card');
-    pharmacy.append(element('strong', '', 'Farmacia San Miguel'), element('span', '', 'Área de recepción · Lima'));
+    pharmacy.append(element('strong', '', pharmacySession.pharmacy));
     sidebar.append(pharmacy);
     const navList = element('nav', 'web-nav');
     navList.setAttribute('aria-label', 'Navegación principal');
     for (const [id, label, iconName] of nav) {
+      if (!canAccess(id)) continue;
       const link = button('', `nav-link${route.section === label ? ' active' : ''}`, () => navigate(id));
       link.setAttribute('aria-current', route.section === label ? 'page' : 'false');
       const navIcon = element('span', 'nav-icon');
@@ -428,14 +444,15 @@ window.MedAlertWeb = (() => {
     search.placeholder = 'Buscar por lote, producto o guía…';
     search.setAttribute('aria-label', 'Buscar por lote, producto o guía');
     searchWrap.append(search);
-    const pickerSlot = element('div');
-    pickerSlot.id = 'web-screen-picker';
-    if (picker) pickerSlot.append(picker);
     const user = element('div', 'user-chip');
-    user.append(element('span', 'avatar', 'AV'), element('span', 'user-copy'));
-    user.lastChild.append(element('strong', '', 'Farmacéutico Titular'), element('small', '', 'Ana Valdivia · Turno mañana'));
+    const roleLabel = roleLabels[pharmacySession.role];
+    const avatar = element('span', 'avatar', roleLabel[0]);
+    avatar.setAttribute('aria-hidden', 'true');
+    const userCopy = element('span', 'user-copy');
+    userCopy.append(element('strong', '', roleLabel));
+    user.append(avatar, userCopy);
     if (['2:5027','37:166','42:166','50:166','50:582'].includes(currentId)) topbar.append(searchWrap);
-    topbar.append(pickerSlot,user);
+    topbar.append(user);
     content.append(topbar);
     const main = element('div', 'web-main');
     const intro = element('div', 'page-intro');
@@ -464,7 +481,7 @@ window.MedAlertWeb = (() => {
       next.disabled = !selectedRecord()?.checks.every(check => check.done);
       intro.append(next);
 
-    } else if (['50:166', '42:166'].includes(currentId)) {
+    } else if (canAccess('2:5027') && ['50:166', '42:166'].includes(currentId)) {
       intro.append(button('↓  Exportar resultados', 'button button-secondary', exportRecords));
     }
     main.append(intro);
@@ -587,7 +604,7 @@ window.MedAlertWeb = (() => {
       const action = element('td');
       const actions = element('div', 'row-actions');
       actions.append(button(record.status === 'Verificado local' ? 'Ver detalle' : 'Revisar lote', 'button button-small', () => showDetails(record)));
-      if (record.status === 'Inconsistencia') {
+      if (canAccess('41:414') && record.status === 'Inconsistencia') {
         const quarantine = button('Enviar a cuarentena', 'button button-small button-danger', () => selectRecord(record, '41:414'));
         quarantine.prepend(icon('warning'));
         actions.append(quarantine);
@@ -1510,7 +1527,9 @@ window.MedAlertWeb = (() => {
     if (id === '2:5251') makeTable(main, records.slice(0, 3));
   }
 
-  function render(id, onNavigate) {
+  function render(id, onNavigate, session = pharmacySession) {
+    if (!canAccess(id, session?.role)) return false;
+    pharmacySession = session;
     if (currentId !== id) quickOcrRunId++;
     currentId = id;
     navigate = onNavigate;
@@ -1533,7 +1552,7 @@ window.MedAlertWeb = (() => {
       addStatusFlow(main);
       const title = element('div', 'section-heading');
       title.append(element('h2', '', 'Bultos en recepción'), element('span', '', 'Datos de ejemplo y registros de este dispositivo'));
-      title.append(button('Restablecer datos locales', 'button button-secondary', resetLocalData));
+      if (pharmacySession.role === 'admin') title.append(button('Restablecer datos locales', 'button button-secondary', resetLocalData));
       main.append(title);
       makeTable(main, records);
       main.append(element('p', 'disclaimer', 'El estado “Verificado local” solo indica una comparación manual en este navegador; no representa una consulta oficial.'));
@@ -1580,7 +1599,13 @@ window.MedAlertWeb = (() => {
       for (const text of ['Tarea', 'Administrador', 'Farmacéutico titular', 'Consulta']) header.append(element('th', '', text));
       head.append(header);
       const body = element('tbody');
-      for (const [name, values] of [['Consultar inventario', ['Sí', 'Sí', 'Sí']], ['Registrar recepción', ['Sí', 'Sí', 'No']], ['Registrar irregularidades', ['Sí', 'Sí', 'No']], ['Gestionar permisos', ['Sí', 'No', 'No']]]) {
+      for (const [name, values] of [
+        ['Consultar inventario e historial', ['Sí', 'Sí', 'Sí']],
+        ['Registrar recepción', ['Sí', 'Sí', 'No']],
+        ['Registrar irregularidades', ['Sí', 'Sí', 'No']],
+        ['Consultar reportes y exportar', ['Sí', 'Sí', 'No']],
+        ['Ver la guía de responsabilidades y restablecer datos locales', ['Sí', 'No', 'No']]
+      ]) {
         const row = element('tr');
         row.append(element('td', 'product-cell', name));
         for (const value of values) row.append(element('td', `permission ${value === 'Sí' ? 'allowed' : 'blocked'}`, value));
@@ -1600,17 +1625,17 @@ window.MedAlertWeb = (() => {
   }
 
   function leave() {
-    const picker = document.querySelector('.picker');
-    const toolbar = document.querySelector('.toolbar');
-    const edition = toolbar?.querySelector('.edition');
-    if (picker && toolbar && edition) toolbar.insertBefore(picker, edition);
-    document.body.classList.remove('native-web');
+    pharmacySession = null;
+    quickOcrRunId++;
+    document.querySelector('#details[open]')?.close();
+    document.querySelector('#confirm-action[open]')?.close();
     const root = document.querySelector('#web-app');
     if (root) {
+      root.replaceChildren();
       root.classList.remove('consumer-mode');
       root.hidden = true;
     }
   }
 
-  return { render, leave, icon };
+  return { render, leave, icon, canAccess };
 })();

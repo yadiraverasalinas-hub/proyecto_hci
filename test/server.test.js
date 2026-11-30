@@ -73,25 +73,34 @@ test('static server serves the app but not dotfiles or backend source', async ()
   });
 });
 
-test('pharmacy login validates the shared password, requires a session and revokes it on logout', async () => {
-  const password = 'a-private-test-password';
-  const server = createServer({ env: { PHARMACY_PASSWORD: password } });
+test('pharmacy login validates the pharmacy and profile credentials and revokes the session on logout', async () => {
+  const password = 'viewer-test-password';
+  const server = createServer({ env: {
+    PHARMACY_CODE: 'test-pharmacy',
+    PHARMACY_NAME: 'Farmacia de prueba',
+    PHARMACY_VIEWER_PASSWORD: password,
+    PHARMACY_ADMIN_PASSWORD: 'admin-test-password'
+  } });
   await withServer(server, async baseUrl => {
     const url = `${baseUrl}/api/pharmacy/session`;
-    const login = value => fetch(url, {
+    const login = (value, role = 'viewer', code = 'test-pharmacy') => fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ password: value })
+      body: JSON.stringify({ code, role, password: value })
     });
     assert.equal((await fetch(url)).status, 401);
     assert.equal((await login('wrong password')).status, 401);
+    assert.equal((await login(password, 'admin')).status, 401);
+    assert.equal((await login(password, 'viewer', 'another-pharmacy')).status, 401);
     const response = await login(password);
     assert.equal(response.status, 200);
     assert.equal(response.headers.get('cache-control'), 'no-store');
-    const { token, expiresAt } = await response.json();
+    const { token, expiresAt, role, pharmacy } = await response.json();
+    assert.equal(role, 'viewer');
+    assert.equal(pharmacy, 'Farmacia de prueba');
     const headers = { Authorization: `Bearer ${token}` };
     assert.ok(expiresAt > Date.now());
-    assert.equal((await fetch(url, { headers })).status, 200);
+    assert.deepEqual(await (await fetch(url, { headers })).json(), { expiresAt, role, pharmacy });
     assert.equal((await fetch(url, { headers, method: 'DELETE' })).status, 204);
     assert.equal((await fetch(url, { headers })).status, 401);
   });

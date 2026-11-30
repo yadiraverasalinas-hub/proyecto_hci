@@ -12,9 +12,17 @@ Para fotografiar el empaque, pulsa **Abrir cámara**, concede el permiso y pulsa
 
 ## Acceso de demostración para farmacias
 
-Configura una clave privada de al menos 12 caracteres en la variable `PHARMACY_PASSWORD` del servidor. Para pruebas locales, guárdala en `.env` y ejecuta `node --env-file=.env server.js`. En Render, configura la misma variable en **Environment** y vuelve a desplegar. El entorno de Render también debe tener `FRONTEND_ORIGIN` con el origen de GitHub Pages. Comparte la clave únicamente con quienes deban acceder a la demostración.
+Configura `PHARMACY_CODE` y `PHARMACY_NAME` con el código y el nombre de la farmacia. Para cada perfil que quieras habilitar, define una clave distinta de al menos 12 caracteres en su variable correspondiente.
 
-La clave es compartida y el servidor emite sesiones de hasta ocho horas. Al reiniciar el servidor, se requiere iniciar sesión de nuevo. Los registros de ejemplo se conservan en el navegador de cada dispositivo. El inicio de sesión controla la entrada al recorrido de farmacia y las sesiones del servidor, sin crear cuentas individuales ni mover registros a una base de datos.
+| Perfil | Variable | Accesos |
+| --- | --- | --- |
+| Administrador | `PHARMACY_ADMIN_PASSWORD` | Operación de farmacia, reportes, guía de responsabilidades y restablecimiento de datos locales. |
+| Farmacéutico titular | `PHARMACY_PHARMACIST_PASSWORD` | Recepción, inventario, cuarentena, historial y reportes. |
+| Consulta | `PHARMACY_VIEWER_PASSWORD` | Inventario e historial en modo de solo lectura. |
+
+Para pruebas locales, guarda las variables en `.env` y ejecuta `node --env-file=.env server.js`. En Render, agrégalas en **Environment** y vuelve a desplegar. Render también debe tener `FRONTEND_ORIGIN` con el origen de GitHub Pages.
+
+La instalación representa una farmacia de demostración. Las claves se asignan por perfil, sin cuentas individuales. El servidor valida el código y la clave del perfil y emite sesiones de hasta ocho horas. Al reiniciarse el servidor, hay que iniciar sesión de nuevo. Los datos de demostración siguen guardados en el navegador.
 
 ## Presentación desde GitHub Pages
 

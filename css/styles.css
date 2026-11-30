@@ -60,9 +60,6 @@ body.native-web .stage{overflow:auto;scrollbar-gutter:auto;background:#f5f8fb}
 .search-mark{font-size:22px;line-height:1}
 .global-search input{width:100%;border:0;outline:0;background:transparent;color:#263548;font:inherit}
 .global-search:focus-within{border-color:#0d7993;box-shadow:0 0 0 3px #0d79931c}
-#web-screen-picker{display:flex;align-items:center;min-width:0}
-.native-web .picker{margin:0;gap:7px;color:#627187;font-size:12px;white-space:nowrap}
-.native-web .picker select{max-width:230px;padding:9px 30px 9px 10px;border:1px solid #dfe7ed;border-radius:8px;background:#fff;color:#35445a;font:inherit}
 .user-chip{display:flex;align-items:center;gap:10px;white-space:nowrap}
 .avatar{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:#edf4f7;color:#0d5c75;font-weight:700}
 .user-copy{display:grid;gap:1px}
@@ -152,7 +149,6 @@ body.native-web .stage{overflow:auto;scrollbar-gutter:auto;background:#f5f8fb}
   .records-table th,.records-table td{padding-inline:9px}
 }
 
-#web-screen-picker{display:none}
 .ui-icon{display:block;width:20px;height:20px}
 .web-sidebar{padding:22px 12px 18px}
 .pharmacy-card{gap:2px;margin:7px 0 0;padding:0;border:0;background:transparent}
@@ -235,9 +231,6 @@ body.native-web .stage{overflow:auto;scrollbar-gutter:auto;background:#f5f8fb}
   .nav-icon{width:22px;height:22px}
   .nav-count{padding:1px 6px}
   .web-topbar{position:static;grid-template-columns:minmax(120px,1fr) auto;gap:9px;min-height:64px;padding:10px 14px}
-  #web-screen-picker{grid-column:1/-1;grid-row:2}
-  .native-web .picker{width:100%;gap:8px}
-  .native-web .picker select{flex:1;max-width:none;min-width:0}
   .user-chip{grid-column:2;grid-row:1}
   .checklist-layout{grid-template-columns:1fr}
   .checklist-aside{grid-template-columns:1fr}
@@ -612,7 +605,7 @@ body.landing{height:auto;min-height:100vh;background:#f7fafc;color:#0b3558}
 .pharmacy-login h1{font-size:clamp(23px,4vw,30px);line-height:1.2;margin:16px 0 10px}
 .pharmacy-login p{line-height:1.55;color:#425f71}
 .pharmacy-login form{display:grid;gap:10px;margin:20px 0;font-weight:600}
-.pharmacy-login input{font:inherit;width:100%;min-height:44px;border:1px solid #a4bdc3;border-radius:8px;padding:8px 12px}
+.pharmacy-login input,.pharmacy-login select{font:inherit;width:100%;min-height:44px;border:1px solid #a4bdc3;border-radius:8px;padding:8px 12px;background:#fff;color:inherit}
 .pharmacy-login a{color:#0b3558;font-weight:600}
 .pharmacy-login [role="status"]:empty{display:none}
 .button-primary{background:#16745e;border-color:#16745e}.consumer-actions{align-items:center}.consumer-shell .button{white-space:normal}
@@ -621,7 +614,8 @@ body.landing{height:auto;min-height:100vh;background:#f7fafc;color:#0b3558}
 .consumer-shell.high-contrast{--action:#064e40;--muted:#273b47;--structure:#071f33;color:#071f33;background:white}
 .high-contrast :is(.consumer-field,.consumer-notice,.consumer-guide,.consumer-result,.consumer-confirmations,.help-details,.consumer-field input,.button-secondary){border:2px solid #18394c;color:#102939}
 .high-contrast :is(.consumer-header p,.consumer-result p,.consumer-data-row small,.consumer-stepper li){color:#223846}.high-contrast .consumer-result{background:#fff1bf}
-#web-screen-picker{display:none}.web-content,.consumer-actions>*{min-width:0}.consumer-notice a{color:#0b4467}
+.web-topbar .user-chip{grid-column:-2;grid-row:1;justify-self:end}
+.web-content,.consumer-actions>*{min-width:0}.consumer-notice a{color:#0b4467}
 @media(max-width:720px){.land-nav{align-items:center}.land-nav nav{gap:5px}.land-nav a[href^="#"]{display:none}.land-nav .medalert-logo{width:110px}.land-hero{grid-template-columns:1fr;gap:25px}.land-hero figure img{aspect-ratio:1.9}.land-how ol{grid-template-columns:1fr;gap:15px}.consumer-stepper{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.consumer-stepper li{min-width:0;flex-direction:row}.consumer-shell .consumer-actions{align-items:stretch}.consumer-controls{align-items:center}.consumer-shell{overflow-wrap:anywhere}}
 @media(max-width:720px){
   .land-faq,.land-about{grid-template-columns:1fr}

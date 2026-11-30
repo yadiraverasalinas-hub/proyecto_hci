@@ -27,8 +27,8 @@ function loadWorkflow(record, history = []) {
     clearTimeout: () => {}
   });
   const workflow = vm.runInContext(source.replace(
-    'return { render, leave, icon };',
-    'return { record: records[0], actionHistory, inventoryBlockers, isHeld, isExpired, recordNeedsReview, saveChange, logAction };'
+    'return { render, leave, icon, canAccess };',
+    'return { record: records[0], actionHistory, inventoryBlockers, isHeld, isExpired, recordNeedsReview, saveChange, logAction, canAccess };'
   ) + '\nwindow.MedAlertWeb;', context);
   return {
     ...workflow,
@@ -122,8 +122,8 @@ test('the web entry point renders the main menu before any workflow screen', () 
           { kind: 'web', id: '37:435', name: 'Contraste' }
         ]
       },
-      MedAlertWeb: { render: id => renderCalls.push(id) },
-      MedAlertPharmacy: { open: onLogin => onLogin() }
+      MedAlertWeb: { canAccess: (_, role) => role === 'admin', render: id => renderCalls.push(id) },
+      MedAlertPharmacy: { open: onLogin => onLogin({ role: 'admin', pharmacy: 'Farmacia de prueba' }) }
     },
     localStorage: { getItem: () => null },
     Option: class {},

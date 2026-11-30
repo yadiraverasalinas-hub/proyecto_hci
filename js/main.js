@@ -3,7 +3,6 @@ const { pages, events, symbols, defs } = window.MedAlertDesign;
 window.MedAlertPages = {};
 const edition=document.documentElement.dataset.edition || '';
 const byId = new Map(pages.map(page => [page.id,page]));
-const screen = document.querySelector('#screen');
 const stage = document.querySelector('.stage');
 const svg = document.querySelector('#display');
 const layers = document.querySelector('#layers');
@@ -14,7 +13,7 @@ const trail = [];
 const scheduled = new Set();
 const variants = new Map();
 let active, layout = 'auto', loadVersion = 0, messageTimer, deleting;
-let pharmacyAccess = false;
+let pharmacySession;
 const storeKey = 'medalert-figma-v1';
 let saved;
 try { saved = JSON.parse(localStorage.getItem(storeKey)) || {}; } catch { saved = {}; }
@@ -28,12 +27,6 @@ function notice(text) {
   messageTimer = setTimeout(() => {box.textContent='';}, 4500);
 }
 document.querySelector('#geometry').innerHTML = defs;
-for (const [key,label] of [['celular','Celular'],['web','Web'],['design','Guía visual y componentes']]) {
-  if(edition && key!==edition)continue;
-  const group = document.createElement('optgroup'); group.label=label;
-  for(const page of pages.filter(p=>p.kind===key)) group.append(new Option(page.name,page.id));
-  screen.append(group);
-}
 function fit() {
   if(!active) return;
   const available = stage.clientWidth;
@@ -45,18 +38,18 @@ function fit() {
 new ResizeObserver(fit).observe(stage);
 function go(id, push=true, transition=null) {
   const page=byId.get(id); if(!page) return;
-  if (page.kind === 'web' && !pharmacyAccess) return;
+  if (page.kind === 'web' && !window.MedAlertWeb.canAccess(id, pharmacySession?.role)) return;
   if(push && active && active.id!==id) trail.push(active.id);
   if(window.speechSynthesis) speechSynthesis.cancel();
   for(const timer of scheduled) clearTimeout(timer); scheduled.clear();
-  const version=++loadVersion; active=page; screen.value=id;
+  const version=++loadVersion; active=page;
   const draw=()=>{
     if(version!==loadVersion)return;
     if(page.kind==='web') {
       svg.setAttribute('hidden','');
       document.querySelector('#local-photo').hidden=true;
       document.querySelector('#local-items').replaceChildren();
-      window.MedAlertWeb.render(id,go);
+      window.MedAlertWeb.render(id,go,pharmacySession);
       stage.scrollTo(0,0);
       return;
     }
@@ -81,11 +74,6 @@ function useLayout(value) {
   go(starts[device]);
 }
 controls.forEach(button=>button.onclick=()=>useLayout(button.dataset.layout));
-screen.onchange=()=>{
-  const page=byId.get(screen.value);
-  if(page.kind!=='design'){layout=page.kind;controls.forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.layout===layout)));}
-  go(page.id);
-};
 narrow.onchange=()=>{if(layout==='auto' && Object.values(starts).includes(active?.id))useLayout('auto');else fit();};
 function descendants(node,selector) { return [...node.querySelectorAll(selector)]; }
 function caption(node) {
@@ -205,11 +193,12 @@ if (window.location?.search === '?modo=persona') {
   root.hidden = false;
   window.MedAlertConsumer.open(root, () => location.assign('index.html'));
 } else {
-  window.MedAlertPharmacy.open(() => {
-    pharmacyAccess = true;
-    useLayout(edition || 'web');
+  window.MedAlertPharmacy.open(session => {
+    pharmacySession = session;
+    if (session.role === 'viewer') go('50:166');
+    else useLayout(edition || 'web');
   }, () => {
-    pharmacyAccess = false;
+    pharmacySession = null;
     window.MedAlertWeb.leave();
     trail.length = 0;
     active = undefined;
