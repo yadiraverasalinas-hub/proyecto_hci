@@ -15,6 +15,7 @@
   <script defer src="js/ocr.js"></script>
   <script defer src="js/ocr-ai.js"></script>
   <script defer src="js/gemini-client.js"></script>
+  <script defer src="js/camera-frame.js"></script>
   <script defer src="js/camera.js"></script>
   <script defer src="js/web-app.js"></script>
   <script defer src="js/consumer-app.js"></script>
@@ -72,8 +73,10 @@
     <p role="status"></p>
     <div class="camera-actions">
       <button type="button" class="button button-primary" data-shutter disabled>Tomar foto</button>
+      <button type="button" class="button button-secondary" data-torch aria-pressed="false" hidden>Linterna</button>
       <form method="dialog"><button type="submit" class="button button-secondary" autofocus>Cancelar</button></form>
     </div>
+    <p class="camera-torch-note" role="status" data-torch-note></p>
   </dialog>
   <dialog id="details">
     <h2></h2>

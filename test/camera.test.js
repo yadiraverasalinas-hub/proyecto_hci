@@ -6,6 +6,7 @@ const test = require('node:test');
 const vm = require('node:vm');
 
 const source = fs.readFileSync(require.resolve('../js/camera.js'), 'utf8');
+const frameSource = fs.readFileSync(require.resolve('../js/camera-frame.js'), 'utf8');
 
 function setup(getUserMedia) {
   const title = {};
@@ -18,11 +19,19 @@ function setup(getUserMedia) {
     play: async () => {}
   });
   const shutter = new EventTarget();
+  const attributes = new Map();
+  const torch = Object.assign(new EventTarget(), {
+    setAttribute: (key, value) => attributes.set(key, value),
+    getAttribute: key => attributes.get(key)
+  });
+  const torchNote = {};
+  const frame = { removeAttribute() {} };
   const dialog = Object.assign(new EventTarget(), {
     open: false,
     querySelector: selector => ({
       h2: title, '#camera-guide': guide, '.camera-preview': preview,
-      '[role="status"]': status, video, '[data-shutter]': shutter
+      '[role="status"]': status, video, '[data-shutter]': shutter,
+      '[data-torch]': torch, '[data-torch-note]': torchNote, '.camera-guide-frame': frame
     })[selector],
     classList: { toggle() {} },
     style: { setProperty() {} },
@@ -42,8 +51,54 @@ function setup(getUserMedia) {
     navigator: { mediaDevices: { getUserMedia } },
     document: { querySelector: () => dialog, createElement: () => canvas }
   });
-  return { camera: window.MedAlertCamera, dialog, video, shutter, status, guide, preview };
+  return { camera: window.MedAlertCamera, dialog, video, shutter, status, guide, preview, torch, torchNote };
 }
+
+test('tracks a rectangular contour at different positions and warns about poor light', () => {
+  const window = {};
+  vm.runInNewContext(frameSource, { window });
+  const { inspect } = window.MedAlertCameraFrame;
+  function sample(left, background) {
+    const width = 120, height = 80;
+    const data = new Uint8ClampedArray(width * height * 4);
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        const value = x >= left && x < left + 45 && y >= 20 && y < 58 ? 220 : background;
+        data.set([value, value, value, 255], (y * width + x) * 4);
+      }
+    }
+    return { data, width, height };
+  }
+  const original = inspect(sample(15, 90));
+  const moved = inspect(sample(45, 90));
+  assert.ok(original.bounds && moved.bounds);
+  assert.ok(moved.bounds[0] - original.bounds[0] > .2);
+  assert.equal(inspect(sample(200, 30)).dark, true);
+  assert.equal(inspect(sample(200, 100)).bounds, null);
+});
+
+test('toggles a supported torch and clears its controls when closing the camera', async () => {
+  let enabled = false;
+  const track = {
+    getCapabilities: () => ({ torch: true }),
+    applyConstraints: async ({ advanced }) => { enabled = advanced[0].torch; },
+    getSettings: () => ({ torch: enabled }),
+    stop() { enabled = false; }
+  };
+  const { camera, dialog, video, torch, torchNote } = setup(async () => ({
+    getTracks: () => [track], getVideoTracks: () => [track]
+  }));
+  await camera.open('Frente', 'frente.jpg', () => {});
+  video.dispatchEvent(new Event('loadeddata'));
+  assert.equal(torch.hidden, false);
+  torch.dispatchEvent(new Event('click'));
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(torch.getAttribute('aria-pressed'), 'true');
+  assert.equal(torchNote.textContent, 'Linterna encendida.');
+  dialog.close();
+  assert.equal(enabled, false);
+  assert.equal(torch.hidden, true);
+});
 
 test('captures a JPEG for the selected side and stops the camera', async () => {
   let stops = 0;

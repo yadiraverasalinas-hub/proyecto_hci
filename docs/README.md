@@ -10,6 +10,8 @@ Para un alojamiento estático, publica el contenido de esa carpeta con `index.ht
 
 Para fotografiar el empaque, pulsa **Abrir cámara** y concede el permiso. Usa el marco de la vista en vivo y las instrucciones para el frente o el reverso. Pulsa **Tomar foto**, revisa la vista previa y repite la toma si hace falta. Si abres MedAlert desde otro dispositivo, usa la dirección HTTPS publicada. El acceso por HTTP a la IP local de otra computadora no habilita la cámara. También puedes subir una imagen guardada.
 
+El marco intenta seguir contornos rectangulares sobre fondos lisos. Los avisos de luz, reflejo y enfoque son estimaciones hechas en el navegador. **Linterna** aparece cuando la cámara permite controlarla desde la web.
+
 ## Acceso de demostración para farmacias
 
 ### Credenciales predeterminadas en localhost

@@ -579,6 +579,12 @@ dialog#confirm-action{width:min(90vw,480px);padding:24px;border:1px solid #d5e0e
 .camera-preview{position:relative;width:fit-content;max-width:100%;margin:0 auto;overflow:hidden;border-radius:8px;background:#182331}
 #camera video{display:block;max-width:100%;max-height:min(45dvh,360px);object-fit:contain}
 .camera-guide-frame{position:absolute;inset:12% 10%;border:3px solid #fff;border-radius:12px;box-shadow:0 0 0 2px #0b253b,0 0 0 200vmax rgb(0 0 0 / .22);pointer-events:none}
+.camera-guide-frame{transition:inset .2s ease,border-color .2s ease}
+.camera-guide-frame[data-quality="ready"]{border-color:#7af6ac}
+.camera-guide-frame[data-quality="adjust"]{border-color:#ffd56c}
+.camera-torch-note:empty{display:none}
+#camera [data-torch][hidden]{display:none}
+@media(prefers-reduced-motion:reduce){.camera-guide-frame{transition:none}}
 .camera-actions{display:flex;flex-wrap:wrap;gap:8px}
 #camera .camera-actions .button{margin:0;min-height:44px;padding:8px 16px;white-space:normal;font-size:calc(1rem * var(--camera-scale,1))}
 #camera.high-contrast .button-primary{background:var(--action);border-color:var(--action)}
