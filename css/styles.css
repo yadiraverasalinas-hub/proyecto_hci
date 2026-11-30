@@ -623,6 +623,10 @@ body.landing{height:auto;min-height:100vh;background:#f7fafc;color:#0b3558}
 .land-questions p,.land-about p{line-height:1.65;color:#425f71;margin:0}
 .land-questions p{padding:0 16px 14px}.land-questions p a{text-decoration:underline}
 .land-about p+p{margin-top:12px}
+.land-team{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:clamp(10px,2vw,18px);margin:12px 0 0;padding:0;list-style:none}
+.land-team li{display:grid;align-content:start;gap:10px;padding:10px;border:1px solid #d8e5eb;border-radius:12px;background:#fff}
+.land-team img{display:block;width:100%;height:auto;aspect-ratio:3/4;object-fit:cover;border-radius:7px;background:#e6eef1}
+.land-team span{font-size:.925rem;font-weight:600;line-height:1.4}
 .pharmacy-login{width:min(calc(100% - 32px),460px);margin:clamp(24px,8vh,96px) auto;padding:clamp(20px,5vw,36px);border:1px solid #d8e5eb;border-radius:16px;background:#fff}
 .pharmacy-login .medalert-logo{width:145px;height:auto}
 .pharmacy-login h1{font-size:clamp(23px,4vw,30px);line-height:1.2;margin:16px 0 10px}
