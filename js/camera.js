@@ -3,9 +3,15 @@
 window.MedAlertCamera = (() => {
   const dialog = document.querySelector('#camera');
   const title = dialog.querySelector('h2');
+  const guide = dialog.querySelector('#camera-guide');
+  const preview = dialog.querySelector('.camera-preview');
   const status = dialog.querySelector('[role="status"]');
   const video = dialog.querySelector('video');
   const shutter = dialog.querySelector('[data-shutter]');
+  const instructions = {
+    front: 'Coloca el frente dentro del marco. Deja visibles el nombre, la concentración y los bordes.',
+    back: 'Gira el empaque y coloca el reverso dentro del marco. Deja visibles el lote, el vencimiento y los bordes.'
+  };
   let session;
 
   function stop(stream) {
@@ -16,7 +22,7 @@ window.MedAlertCamera = (() => {
     stop(session?.stream);
     session = null;
     video.srcObject = null;
-    video.hidden = true;
+    preview.hidden = true;
     shutter.disabled = true;
   }
 
@@ -28,17 +34,22 @@ window.MedAlertCamera = (() => {
     if (dialog.open) dialog.close();
   });
 
-  video.addEventListener('loadeddata', () => {
-    if (!dialog.open || !session?.stream || video.srcObject !== session.stream) return;
-    video.hidden = false;
+  function showPreview() {
+    if (!dialog.open || !session?.stream || video.srcObject !== session.stream || !video.videoWidth || !video.videoHeight) return;
+    if (!preview.hidden) return;
+    preview.hidden = false;
     shutter.disabled = false;
-    status.textContent = 'Encuadra el empaque y toma la foto.';
-  });
+    status.textContent = 'Cámara lista. Evita reflejos y mantén el empaque quieto al tomar la foto.';
+  }
+
+  video.addEventListener('loadeddata', showPreview);
+  video.addEventListener('playing', showPreview);
 
   shutter.addEventListener('click', () => {
     const current = session;
     if (!dialog.open || !current?.stream || !video.videoWidth || !video.videoHeight) return;
     shutter.disabled = true;
+    status.textContent = 'Guardando foto…';
     const canvas = document.createElement('canvas');
     const scale = Math.min(1, 2560 / Math.max(video.videoWidth, video.videoHeight));
     canvas.width = Math.round(video.videoWidth * scale);
@@ -58,12 +69,15 @@ window.MedAlertCamera = (() => {
     }, 'image/jpeg', 0.92);
   });
 
-  async function open(label, filename, onPhoto) {
+  async function open(label, filename, onPhoto, { side, textScale = 1, contrast = false } = {}) {
     if (dialog.open) return;
     release();
     const current = { filename, onPhoto };
     session = current;
     title.textContent = label;
+    guide.textContent = instructions[side] || 'Coloca el empaque completo dentro del marco y deja sus bordes visibles.';
+    dialog.classList.toggle('high-contrast', contrast);
+    dialog.style.setProperty('--camera-scale', textScale);
     dialog.showModal();
 
     if (!window.isSecureContext) {

@@ -8,7 +8,7 @@
 
 Para un alojamiento estático, publica el contenido de esa carpeta con `index.html` en la raíz. El OCR utiliza un trabajador web y WebAssembly, por lo que necesita abrirse por HTTP local o HTTPS.
 
-Para fotografiar el empaque, pulsa **Abrir cámara**, concede el permiso y pulsa **Tomar foto**. Si abres MedAlert desde otro dispositivo, usa la dirección HTTPS publicada. El acceso por HTTP a la IP local de otra computadora no habilita la cámara. También puedes subir una imagen guardada.
+Para fotografiar el empaque, pulsa **Abrir cámara** y concede el permiso. Usa el marco de la vista en vivo y las instrucciones para el frente o el reverso. Pulsa **Tomar foto**, revisa la vista previa y repite la toma si hace falta. Si abres MedAlert desde otro dispositivo, usa la dirección HTTPS publicada. El acceso por HTTP a la IP local de otra computadora no habilita la cámara. También puedes subir una imagen guardada.
 
 ## Acceso de demostración para farmacias
 

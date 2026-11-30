@@ -394,6 +394,8 @@ window.MedAlertWeb = (() => {
 
   function makeShell(root, route) {
     root.replaceChildren();
+    const skip = element('a', 'skip-link', 'Saltar al contenido');
+    skip.href = '#contenido-farmacia';
     const sidebar = element('aside', 'web-sidebar');
     const brand = element('a', 'web-brand');
     brand.href = '#';
@@ -455,6 +457,8 @@ window.MedAlertWeb = (() => {
     topbar.append(user);
     content.append(topbar);
     const main = element('div', 'web-main');
+    main.id = 'contenido-farmacia';
+    main.tabIndex = -1;
     const intro = element('div', 'page-intro');
     const heading = element('div');
     heading.append(element('div', 'eyebrow', route.eyebrow), element('h1', '', route.title), element('p', '', route.description));
@@ -486,7 +490,7 @@ window.MedAlertWeb = (() => {
     }
     main.append(intro);
     content.append(main);
-    root.append(sidebar, content);
+    root.append(skip, sidebar, content);
     search.addEventListener('input', () => {
       const table = root.querySelector('.records-table');
       if (table) filterTable(table, search.value, root.querySelector('.status-filter')?.value || '');
@@ -828,7 +832,7 @@ window.MedAlertWeb = (() => {
         input.value = '';
       });
       upload.addEventListener('click', () => input.click());
-      camera.addEventListener('click', () => window.MedAlertCamera.open(label, photo.filename, savePhoto));
+      camera.addEventListener('click', () => window.MedAlertCamera.open(label, photo.filename, savePhoto, { side: photo.side }));
       card.append(element('h3', '', label), input, camera, upload, selection);
       photoFields.append(card);
     }
@@ -1529,6 +1533,7 @@ window.MedAlertWeb = (() => {
 
   function render(id, onNavigate, session = pharmacySession) {
     if (!canAccess(id, session?.role)) return false;
+    const focusHeading = currentId !== id || pharmacySession !== session;
     pharmacySession = session;
     if (currentId !== id) quickOcrRunId++;
     currentId = id;
@@ -1620,6 +1625,11 @@ window.MedAlertWeb = (() => {
       renderWorkflow(main, id);
     } else {
       renderWorkflow(main, id);
+    }
+    if (focusHeading) {
+      const heading = main.querySelector('h1');
+      heading.tabIndex = -1;
+      heading.focus({ preventScroll: true });
     }
     return true;
   }

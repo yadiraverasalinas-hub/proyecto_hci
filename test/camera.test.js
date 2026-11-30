@@ -10,6 +10,8 @@ const source = fs.readFileSync(require.resolve('../js/camera.js'), 'utf8');
 function setup(getUserMedia) {
   const title = {};
   const status = {};
+  const guide = {};
+  const preview = { hidden: true };
   const video = Object.assign(new EventTarget(), {
     videoWidth: 1920,
     videoHeight: 1080,
@@ -18,7 +20,12 @@ function setup(getUserMedia) {
   const shutter = new EventTarget();
   const dialog = Object.assign(new EventTarget(), {
     open: false,
-    querySelector: selector => ({ h2: title, '[role="status"]': status, video, '[data-shutter]': shutter })[selector],
+    querySelector: selector => ({
+      h2: title, '#camera-guide': guide, '.camera-preview': preview,
+      '[role="status"]': status, video, '[data-shutter]': shutter
+    })[selector],
+    classList: { toggle() {} },
+    style: { setProperty() {} },
     showModal() { this.open = true; },
     close() {
       this.open = false;
@@ -35,26 +42,30 @@ function setup(getUserMedia) {
     navigator: { mediaDevices: { getUserMedia } },
     document: { querySelector: () => dialog, createElement: () => canvas }
   });
-  return { camera: window.MedAlertCamera, dialog, video, shutter, status };
+  return { camera: window.MedAlertCamera, dialog, video, shutter, status, guide, preview };
 }
 
 test('captures a JPEG for the selected side and stops the camera', async () => {
   let stops = 0;
   const stream = { getTracks: () => [{ stop: () => stops++ }] };
-  const { camera, dialog, video, shutter } = setup(async options => {
+  const { camera, dialog, video, shutter, guide, preview } = setup(async options => {
     assert.equal(options.video.facingMode.ideal, 'environment');
     assert.equal(options.audio, false);
     return stream;
   });
   let photo;
-  await camera.open('Reverso', 'reverso.jpg', file => { photo = file; });
+  await camera.open('Reverso', 'reverso.jpg', file => { photo = file; }, { side: 'back' });
+  assert.match(guide.textContent, /reverso.*lote.*vencimiento/);
+  assert.equal(preview.hidden, true);
   assert.equal(shutter.disabled, true);
   video.dispatchEvent(new Event('loadeddata'));
+  assert.equal(preview.hidden, false);
   assert.equal(shutter.disabled, false);
   shutter.dispatchEvent(new Event('click'));
   assert.equal(photo.name, 'reverso.jpg');
   assert.equal(photo.type, 'image/jpeg');
   assert.equal(dialog.open, false);
+  assert.equal(preview.hidden, true);
   assert.equal(video.srcObject, null);
   assert.equal(stops, 1);
 });

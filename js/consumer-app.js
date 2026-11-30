@@ -118,13 +118,24 @@ window.MedAlertConsumer = (() => {
     state.captureConfirmed = false;
     state.confirmedIdentity = false;
     state.confirmedPresentation = false;
-    state.feedback = replacing ? 'Foto reemplazada. Repite la lectura y revisa tus correcciones.' : '';
+    const direction = side === 'front' ? 'frente' : 'reverso';
+    state.feedback = '';
     render();
+    const heading = root.querySelector(`#photo-${side}-title`);
+    if (heading) {
+      heading.focus();
+      root.querySelector('.capture-status').textContent = replacing
+        ? `Foto del ${direction} reemplazada. Confirma de nuevo la legibilidad antes de leer los datos.`
+        : `Foto del ${direction} guardada.`;
+    }
   }
 
   function captureCard(side, label, instructions) {
     const card = element('section', 'consumer-capture-card');
-    card.append(element('h3', '', label), element('p', '', instructions));
+    const heading = element('h3', '', label);
+    heading.id = `photo-${side}-title`;
+    heading.tabIndex = -1;
+    card.append(heading, element('p', '', instructions));
     const file = element('input', 'visually-hidden');
     file.type = 'file';
     file.accept = 'image/*';
@@ -133,7 +144,9 @@ window.MedAlertConsumer = (() => {
     file.addEventListener('change', () => savePhoto(side, file.files[0]));
     const camera = button(state[side] ? 'Volver a tomar foto' : 'Abrir cámara', 'button button-primary', () => {
       const filename = side === 'front' ? 'frente.jpg' : 'reverso.jpg';
-      window.MedAlertCamera.open(label, filename, photo => savePhoto(side, photo));
+      window.MedAlertCamera.open(label, filename, photo => savePhoto(side, photo), {
+        side, textScale: state.textScale, contrast: state.contrast
+      });
     });
     const upload = button(state[side] ? 'Reemplazar foto' : 'Subir foto', 'button button-secondary', () => file.click());
     card.append(file, camera, upload);
@@ -194,7 +207,7 @@ window.MedAlertConsumer = (() => {
       const voiceStatus = element('span',''); voiceStatus.setAttribute('role','status');
       controls.append(button('Escuchar', 'button button-secondary', () => {
         speechSynthesis.cancel();
-        const words = [...app.querySelectorAll('h1,h2,.consumer-header p,.consumer-guide li,.consumer-result p,.ocr-status,.consumer-data-row')]
+        const words = [...app.querySelectorAll('h1,h2,.consumer-header p,.consumer-guide li,.consumer-result p,.consumer-result li,.ocr-status,.consumer-data-row')]
           .filter(node => node.getClientRects().length).map(node => node.innerText).join('. ');
         const speech = new SpeechSynthesisUtterance(words);
         speech.lang = 'es-PE';
@@ -330,12 +343,21 @@ window.MedAlertConsumer = (() => {
     const captures = element('div', 'consumer-capture-grid');
     captures.append(captureCard('front', 'Frente del empaque', 'Incluye nombre, concentración y presentación.'), captureCard('back', 'Reverso del empaque', 'Incluye fabricante, lote, vencimiento y registro si aparecen.'));
     app.append(instructions, captures);
+    const captureStatus = element('p', 'capture-status');
+    captureStatus.setAttribute('role', 'status');
+    app.append(captureStatus);
     const confirmation = element('label', 'consumer-confirm');
     const checkbox = element('input');
     checkbox.type = 'checkbox';
     checkbox.disabled = !(state.front && state.back);
     checkbox.checked = Boolean(state.front && state.back && state.captureConfirmed);
-    checkbox.addEventListener('change', () => { state.captureConfirmed = checkbox.checked; render(); });
+    checkbox.addEventListener('change', () => {
+      state.captureConfirmed = checkbox.checked;
+      read.disabled = !checkbox.checked || state.ocrStatus === 'working';
+      if (!state.ocrMessage) ocrStatus.textContent = checkbox.checked
+        ? 'Las dos fotos están listas para leer.'
+        : 'Confirma la legibilidad de las dos fotos para leer los datos.';
+    });
     confirmation.append(checkbox, element('span', '', 'Confirmo visualmente que ambas caras se ven completas y legibles.'));
     app.append(confirmation);
     if (state.front || state.back) app.append(photoAssistance());
@@ -349,6 +371,7 @@ window.MedAlertConsumer = (() => {
     app.append(ocrStatus);
     if (state.feedback) {
       const error = element('p', 'consumer-error');
+      error.setAttribute('role', 'alert');
       error.append(window.MedAlertWeb.icon('warning'), element('span', '', state.feedback));
       app.append(error);
     }

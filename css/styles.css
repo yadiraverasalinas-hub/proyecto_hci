@@ -570,7 +570,21 @@ dialog#confirm-action{width:min(90vw,480px);padding:24px;border:1px solid #d5e0e
 }
 
 .capture-frame{display:grid;place-items:center;min-height:84px;padding:10px;border:2px dashed #9bb6cb;border-radius:9px;text-align:center;color:var(--structure)}
-#camera video{width:min(76vw,360px);max-height:50vh;object-fit:contain;background:#182331;border-radius:8px}
+.skip-link{position:absolute;z-index:10;inset-block-start:8px;inset-inline-start:8px;transform:translateY(calc(-100% - 12px));padding:10px 14px;border-radius:6px;background:#fff;color:#0b3558;font-weight:600}
+.skip-link:focus{transform:none;outline:3px solid #0b6072;outline-offset:2px}
+#camera{width:min(calc(100% - 24px),36rem);max-width:none;max-height:calc(100dvh - 24px);padding:clamp(14px,4vw,24px);color:#0b3558;background:#fff}
+#camera h2{margin:0;font-size:calc(1.35rem * var(--camera-scale,1));line-height:1.25}
+#camera p{margin:10px 0;font-size:calc(1rem * var(--camera-scale,1));line-height:1.5}
+#camera.high-contrast{color:#071f33;border:2px solid #071f33;--action:#064e40}
+.camera-preview{position:relative;width:fit-content;max-width:100%;margin:0 auto;overflow:hidden;border-radius:8px;background:#182331}
+#camera video{display:block;max-width:100%;max-height:min(45dvh,360px);object-fit:contain}
+.camera-guide-frame{position:absolute;inset:12% 10%;border:3px solid #fff;border-radius:12px;box-shadow:0 0 0 2px #0b253b,0 0 0 200vmax rgb(0 0 0 / .22);pointer-events:none}
+.camera-actions{display:flex;flex-wrap:wrap;gap:8px}
+#camera .camera-actions .button{margin:0;min-height:44px;padding:8px 16px;white-space:normal;font-size:calc(1rem * var(--camera-scale,1))}
+#camera.high-contrast .button-primary{background:var(--action);border-color:var(--action)}
+#camera .button:focus-visible,.pharmacy-login :is(input,select,button,a):focus-visible{outline:3px solid #0b6072;outline-offset:3px}
+.capture-status{margin:8px 0;color:#23485e;font-size:calc(1rem * var(--consumer-scale,1))}
+.capture-status:empty{margin:0}
 .consumer-field-help{color:#79571a;font-size:inherit;font-weight:400}
 .consumer-result .button{margin-top:12px}
 .consumer-result-reasons{margin:10px 0;padding-inline-start:1.25em;line-height:1.55;font-size:calc(16px * var(--consumer-scale, 1))}

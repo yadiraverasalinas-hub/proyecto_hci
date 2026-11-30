@@ -62,12 +62,18 @@
     <button data-sample>Usar captura de ejemplo</button>
     <form method="dialog"><button>Cancelar</button></form>
   </dialog>
-  <dialog id="camera" aria-labelledby="camera-title">
+  <dialog id="camera" aria-labelledby="camera-title" aria-describedby="camera-guide">
     <h2 id="camera-title"></h2>
+    <p id="camera-guide"></p>
+    <div class="camera-preview" hidden>
+      <video autoplay muted playsinline aria-hidden="true"></video>
+      <div class="camera-guide-frame" aria-hidden="true"></div>
+    </div>
     <p role="status"></p>
-    <video autoplay muted playsinline hidden></video>
-    <button type="button" data-shutter disabled>Tomar foto</button>
-    <form method="dialog"><button>Cancelar</button></form>
+    <div class="camera-actions">
+      <button type="button" class="button button-primary" data-shutter disabled>Tomar foto</button>
+      <form method="dialog"><button type="submit" class="button button-secondary" autofocus>Cancelar</button></form>
+    </div>
   </dialog>
   <dialog id="details">
     <h2></h2>

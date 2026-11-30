@@ -53,7 +53,7 @@ Por lo tanto, **la web todavía no cumple todas las HUs Must**. El OCR propone d
 | HU | Estado | Evidencia y brecha |
 |---|---|---|
 | HU-001 | Funcional en demo local | Cada cara tiene cámara, carga de archivo y vista previa. Reemplazar una imagen conserva la otra y obliga a confirmar de nuevo. El OCR solo se habilita con las dos fotos y la confirmación de legibilidad. |
-| HU-002 | Parcial | Hay instrucciones antes de la captura, pero no hay guía superpuesta en cámara ni validación automática de encuadre/legibilidad. |
+| HU-002 | Funcional en demo local | Se muestran instrucciones antes de fotografiar y un marco orientativo en la vista en vivo. El texto cambia según la cara y la persona confirma la legibilidad al revisar las fotos. |
 | HU-004 | Parcial | Tesseract.js reconoce texto en español e inglés y propone nombre/concentración, presentación, fabricante, lote, vencimiento y registro a partir de las fotos. La extracción por patrones puede omitir o leer mal formatos del empaque; cada campo y la transcripción requieren revisión. |
 | HU-005 | Funcional en demo local | Las sugerencias OCR aparecen en campos editables; al volver a leer, se conservan los cambios manuales. También se puede completar todo manualmente. |
 | HU-007 | Parcial | El backend local puede enviar la transcripción OCR a Gemini para señalar contradicciones textuales, solo tras una acción explícita. No se envían fotos ni se analizan señales visuales, y hace falta configurar una clave nueva en `.env`; esto no detecta falsificaciones. |
@@ -85,23 +85,39 @@ Por lo tanto, **la web todavía no cumple todas las HUs Must**. El OCR propone d
 
 ## Hallazgos transversales
 
-- `index.html` fija la aplicación en edición `web`; incluye un modo consumidor nativo con pasos accesibles, no las pantallas móviles exportadas de Figma.
-- `js/main.js` carga las pantallas desde archivos `design/<id>.js`. En el proyecto hay módulos para las 17 pantallas web, pero no para las 38 pantallas `celular` que aparecen en los metadatos de diseño. Por tanto, esas pantallas no son una implementación ejecutable.
+- `index.html` es la portada y enlaza a `aplicacion.html`. Los recorridos en uso se construyen con controles HTML en `js/consumer-app.js` y `js/web-app.js`. Los recursos de `design/` proceden de Figma.
 - La web inicia con seis registros de ejemplo. Los nuevos registros, checklist, comparaciones, inspecciones, alertas y acciones se guardan en `localStorage` de este navegador; no se comparten ni sincronizan con otros dispositivos.
 - Historial conserva localmente eventos de recepción, checklist completo, contraste, inspección, alertas internas, observación y cuarentena. “Restablecer datos locales” también borra ese historial; no sirve como evidencia inmutable o compartida.
 - La interfaz de farmacia ofrece “Restablecer datos locales” y advierte que no se ingresen datos personales. `Verificado local` significa únicamente comparación manual contra la guía, no validación oficial.
 - El modo consumidor no guarda los datos médicos ni las fotos: estos se mantienen en memoria y se pierden al cerrar/recargar la pestaña.
-- `js/ocr.js` carga Tesseract.js 7 desde jsDelivr al solicitar la primera lectura. Las fotos no se envían a una API ni se guardan en `localStorage`; la librería y sus modelos de idioma sí se descargan desde CDN. `js/gemini-client.js` solo envía la transcripción OCR y las comparaciones textuales de hasta tres candidatos demo al backend local después de que la persona pulsa el botón. No hay consultas oficiales ni alertas sanitarias.
+- `js/ocr.js` carga Tesseract y sus modelos desde `assets/ocr/` al solicitar la primera lectura. Las fotos se procesan en el navegador. Si la persona elige el análisis externo, `js/gemini-client.js` envía la transcripción y las comparaciones textuales del catálogo demo a la API. No hay consultas oficiales ni alertas sanitarias.
 - `server.js` sirve la aplicación y expone `POST /api/analyze-medicine`, el proxy local de Gemini. La clave se lee desde el entorno, `.env` está excluido por `.gitignore` y el servidor se enlaza a `127.0.0.1` por defecto. El endpoint requiere una clave nueva configurada en `.env`; las pruebas automatizadas usan respuestas simuladas y no hacen llamadas en vivo. GitHub Pages no ejecuta este backend.
 - Se probó la interfaz opcional de Gemini en los flujos consumidor y farmacia con OCR sintético. Sin clave configurada, ambos muestran el error de configuración y no guardan el bulto ni hacen una llamada externa; las pruebas automatizadas verifican la transcripción y las diferencias demo en el proxy con una respuesta Gemini simulada.
 - `js/catalog.js` contiene 30 filas proporcionadas para la demostración, con registros marcados `REGISTRO_FICTICIO` y fuente `CATALOGO_DEMO`. La comparación es local y textual; no verifica el registro ni contiene información de lotes o vencimientos.
 - Se probó la comparación en el formulario del modo consumidor con campos editados, incluido un caso de concentración distinta. En recepción rápida de farmacia, dos imágenes sintéticas generaron transcripción OCR y resultados del catálogo con advertencia por concentración diferente; no se guardó el bulto. También se revisó el ranking con coincidencia exacta, error tipográfico, presentación similar y búsqueda sin resultados. Las coincidencias solo por presentación muestran esa limitación explícitamente.
 - Se probó manualmente en navegador: checklist (bloqueo hasta completar 6), recepción de un nuevo bulto, comparación con diferencia, inspección, riesgo/alerta local, observación, acción y constancia persistida; además, captura de ambas caras, revisión manual, confirmaciones, detener y volver al modo farmacia. Se verificó OCR con imágenes sintéticas legibles tanto en el formulario de farmacia como en el modo consumidor: se propusieron campos, se mostró la transcripción, se corrigió una fecha y los cambios manuales sobrevivieron a una segunda lectura. La confianza global de Tesseract no garantiza que cada campo sea correcto; esta prueba no representa etiquetas reales ni mide precisión. En la actualización previa también se verificó un solo botón “Nueva recepción”, que cancelar la confirmación no cambia la inconsistencia, que confirmar la envía a cuarentena y que Historial conserva fecha, acción, bulto y motivo después de recargar. Las fotos de prueba permanecieron en memoria y no se guardó ningún bulto. No hay pruebas automatizadas de aceptación para las 30 HUs.
 
+## Evaluación de interacción y accesibilidad
+
+El artefacto evaluado es el **prototipo web funcional y responsivo** de MedAlert. `MedAlert.fig` es el prototipo de diseño y `design/` contiene sus recursos exportados. El informe documenta decisiones de diseño y validación. Las tareas y SUS del capítulo VI corresponden a la versión que usaron sus participantes.
+
+| Lectura | Criterio | Aplicación en MedAlert |
+| --- | --- | --- |
+| Semana 9, HTML5 Foundations, parte 2, pp. 24–36 | Estructura semántica, formularios y navegación | La portada usa encabezado, navegación, contenido principal y pie. Las preguntas frecuentes usan `details` y `summary`. El inicio de farmacia tiene etiquetas y campos obligatorios. |
+| Semana 10, CSS3 and Responsive Design, parte 2, pp. 30–34 | Adaptación sin perder contenido ni acciones | La portada y las tarjetas de captura se redistribuyen en pantallas estrechas. El diálogo de cámara limita el tamaño del video y permite que los botones pasen a otra fila. |
+| Semana 11, JavaScript for User Interaction, pp. 48 y 55–56 | Respuesta visible y validación | La cámara anuncia permiso pendiente, disponibilidad y guardado. Al reemplazar una foto, se conserva la otra y se requiere confirmar de nuevo antes del OCR de consumidor. |
+| Semana 12, Front-End Accessibility and Deployment, pp. 5–6, 17 y 29–30 | Teclado, contraste y mensajes perceptibles | La portada y farmacia tienen un salto al contenido. La cámara admite teclado y Escape y combina un marco visible con instrucciones textuales. El consumidor dispone de aumento de texto y alto contraste, también en la cámara. |
+| Semana 13, Usability Testing and Heuristic Evaluation, pp. 8, 25 y 30 | Visibilidad del estado, prevención y recuperación | La pantalla indica la cara que se está fotografiando y anuncia cuándo queda guardada. Se puede repetir una toma, subir el archivo o escribir los datos. |
+| Semana 14, Human-AI Interaction and Emerging Interfaces, pp. 11, 28 y 52–54 | Control de la persona y límites de la IA | Las sugerencias del OCR se muestran con su procedencia y pueden corregirse. Los hallazgos visuales requieren revisión humana. El resumen explica qué se observó y mantiene disponible la consulta. |
+
+En Edge se comprobó a 320, 768 y 1280 px que la portada y la captura de consumidor caben en el ancho disponible, que la FAQ abre con Enter y que el contraste de los botones principales de la portada y la cámara alcanza 4,5:1. Con video simulado se verificó el marco para ambas caras, la cancelación con Escape, el regreso del foco y la confirmación de legibilidad con Espacio. En farmacia se comprobó el salto al contenido y el foco al cambiar de módulo.
+
+Quedan por comprobar la captura con cámaras físicas, el uso con lectores de pantalla y el contraste de todos los estados de la interfaz. La evaluación de usabilidad de esta versión requiere volver a observar tareas con usuarios.
+
 ## Próximos pasos recomendados
 
 1. Acordar criterios de aceptación y separar qué HUs deben estar en la entrega web frente a cuáles pertenecen a la aplicación móvil.
-2. Completar la guía de cámara y captura de evidencia para el modo rápido de farmacia.
+2. Validar el encuadre de la guía de cámara con empaques reales en teléfonos de distintos tamaños.
 3. Probar y mejorar la extracción OCR con empaques representativos antes de considerar HU-004 completamente cubierta.
 4. Implementar análisis de empaque y fuentes oficiales antes de presentar HU-007–010 y HU-039 como funciones reales.
 5. Sustituir el catálogo demo por una fuente autorizada y criterios de aceptación antes de usar similitud para verificar identidad; definir también criterios para riesgo y pertinencia de indicación.
