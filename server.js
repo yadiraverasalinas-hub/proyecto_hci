@@ -3,6 +3,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const http = require('node:http');
+const { setTimeout: wait } = require('node:timers/promises');
 const { createPharmacySessions } = require('./pharmacy-sessions.js');
 
 const ROOT = __dirname;
@@ -11,6 +12,14 @@ const MAX_TRANSCRIPT_LENGTH = 12000;
 const GEMINI_REQUEST_WINDOW_MS = 60000;
 const MAX_GEMINI_REQUESTS_PER_WINDOW = 10;
 const MAX_ACTIVE_GEMINI_REQUESTS = 2;
+const GEMINI_RETRY_WINDOW_MS = 5000;
+
+function geminiRetryDelay(response) {
+  const hint = response.headers?.get('Retry-After');
+  if (!hint) return 1000 + Math.floor(Math.random() * 500);
+  const delay = /^\d+$/.test(hint) ? Number(hint) * 1000 : Date.parse(hint) - Date.now();
+  return Number.isNaN(delay) ? 1000 : Math.max(1000, delay);
+}
 const CONTENT_TYPES = {
   '.css': 'text/css; charset=utf-8',
   '.html': 'text/html; charset=utf-8',
@@ -227,7 +236,7 @@ async function analyzeTranscript(transcript, catalogDifferences, env, fetchImpl,
 
   let upstream;
   try {
-    upstream = await fetchImpl(
+    const send = () => fetchImpl(
       `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
       {
         method: 'POST',
@@ -255,12 +264,24 @@ async function analyzeTranscript(transcript, catalogDifferences, env, fetchImpl,
         signal
       }
     );
+    upstream = await send();
+    if (upstream.status === 503) {
+      const delay = geminiRetryDelay(upstream);
+      if (delay <= GEMINI_RETRY_WINDOW_MS) {
+        await upstream.body?.cancel().catch(() => {});
+        await wait(delay, undefined, { signal });
+        upstream = await send();
+      }
+    }
   } catch {
     throw new HttpError(502, 'No se pudo conectar con Gemini. Revisa tu conexión.');
   }
 
   if (!upstream.ok) {
     console.warn(`Gemini respondió con HTTP ${upstream.status}.`);
+    if (upstream.status === 503) {
+      throw new HttpError(503, 'El análisis externo está temporalmente indisponible. Puedes continuar la revisión con el texto y los campos que ya se leyeron en este dispositivo.');
+    }
     throw new HttpError(502, `Gemini rechazó la solicitud (HTTP ${upstream.status}). Revisa la clave, el modelo y la cuota.`);
   }
 

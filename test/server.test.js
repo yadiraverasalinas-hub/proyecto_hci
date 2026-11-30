@@ -188,6 +188,53 @@ test('medicine analysis compares OCR and demo-catalog differences using a mocked
   assert.equal(body.contents[0].parts.length, 1);
 });
 
+test('temporary upstream unavailability explains that local OCR remains available', async () => {
+  let calls = 0;
+  const server = createServer({
+    env: { GEMINI_API_KEY: 'test-only-secret' },
+    fetchImpl: async () => {
+      calls++;
+      return new Response(null, { status: 503 });
+    }
+  });
+  await withServer(server, async baseUrl => {
+    const response = await fetch(`${baseUrl}/api/analyze-medicine`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ transcript: 'Texto OCR de prueba.' })
+    });
+    assert.equal(response.status, 503);
+    assert.match((await response.json()).error, /temporalmente indisponible.*este dispositivo/);
+  });
+  assert.equal(calls, 2);
+});
+
+test('a transient 503 can recover on a single retry', async () => {
+  let calls = 0;
+  const server = createServer({
+    env: { GEMINI_API_KEY: 'test-only-secret' },
+    fetchImpl: async () => {
+      calls++;
+      if (calls === 1) return new Response(null, { status: 503, headers: { 'Retry-After': '1' } });
+      return Response.json({
+        candidates: [{ content: { parts: [{ text: JSON.stringify({
+          summary: 'Resumen de prueba.', catalogObservations: [], inconsistencies: [], uncertainties: []
+        }) }] } }]
+      });
+    }
+  });
+  await withServer(server, async baseUrl => {
+    const response = await fetch(`${baseUrl}/api/analyze-medicine`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ transcript: 'OCR de prueba.' })
+    });
+    assert.equal(response.status, 200);
+    assert.equal((await response.json()).analysis.summary, 'Resumen de prueba.');
+  });
+  assert.equal(calls, 2);
+});
+
 test('missing key returns a setup error without making an upstream request', async () => {
   let upstreamCalled = false;
   const server = createServer({
