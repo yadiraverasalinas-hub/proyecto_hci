@@ -1,10 +1,6 @@
 'use strict';
 
-const MedAlertOCR = (() => {
-  const fieldNames = Object.freeze({
-    name: 'Nombre y concentración', presentation: 'Presentación', manufacturer: 'Fabricante',
-    lot: 'Lote', expiry: 'Vencimiento', registration: 'Registro sanitario'
-  });
+window.MedAlertOCR = (() => {
   const libraryUrl = 'assets/ocr/tesseract.min.js';
   const workerOptions = {
     workerPath: 'assets/ocr/worker.min.js',
@@ -206,6 +202,7 @@ const MedAlertOCR = (() => {
   }
 
   function renderFieldEvidence(review) {
+    const labels = { name: 'Nombre y concentración', presentation: 'Presentación', manufacturer: 'Fabricante', lot: 'Lote', expiry: 'Vencimiento', registration: 'Registro sanitario' };
     const entries = Object.entries(review).filter(([, matches]) => matches.length);
     if (!entries.length) return null;
     const section = document.createElement('details');
@@ -218,15 +215,12 @@ const MedAlertOCR = (() => {
       const item = document.createElement('li');
       const sources = matches.map(match => [match.label, match.source].filter(Boolean).join(' · '));
       const message = matches.length > 1 ? ' · valores en conflicto, revisa el empaque' : '';
-      item.textContent = fieldNames[key] + message + ' — ' + sources.join(' | ');
+      item.textContent = labels[key] + message + ' — ' + sources.join(' | ');
       list.append(item);
     }
     section.append(list);
     return section;
   }
 
-  return { recognizeImages, extractCandidates, renderFieldEvidence, normalizeExpiry, fieldNames };
+  return { recognizeImages, extractCandidates, renderFieldEvidence, normalizeExpiry };
 })();
-
-if (typeof module === 'object' && module.exports) module.exports = MedAlertOCR;
-else window.MedAlertOCR = MedAlertOCR;

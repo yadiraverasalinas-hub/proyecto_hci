@@ -5,7 +5,6 @@ const path = require('node:path');
 const http = require('node:http');
 const { setTimeout: wait } = require('node:timers/promises');
 const { createPharmacySessions } = require('./pharmacy-sessions.js');
-const { extractCandidates, fieldNames } = require('./js/ocr.js');
 
 const ROOT = __dirname;
 const MAX_BODY_BYTES = 64 * 1024;
@@ -221,38 +220,6 @@ function normalizeCatalogDifferences(value) {
   });
 }
 
-function analyzeWithMedAlertRules(transcript, catalogDifferences) {
-  const evidence = {};
-  const candidates = extractCandidates([{ text: transcript }], evidence);
-  const inconsistencies = [];
-  const missing = [];
-  for (const [key, name] of Object.entries(fieldNames)) {
-    if (candidates[key]) continue;
-    const sources = [...new Set(evidence[key]?.map(entry => entry.source) || [])];
-    if (sources.length > 1) {
-      inconsistencies.push({
-        field: name,
-        detail: 'Hay lecturas distintas. Comprueba el valor impreso en el empaque.',
-        evidence: sources.slice(0, 3).join(' | ')
-      });
-    } else {
-      missing.push(name.toLowerCase());
-    }
-  }
-  const fieldsRead = Object.values(candidates).filter(Boolean).length;
-  return normalizeAnalysis({
-    summary: `Las reglas de MedAlert encontraron datos para ${fieldsRead} de los ${Object.keys(fieldNames).length} campos. Contrasta lo leído con el empaque.`,
-    catalogObservations: catalogDifferences.map(({ candidate, comparisons }) => ({
-      candidate,
-      explanation: comparisons.length
-        ? comparisons.slice(0, 3).map(({ field, ocr, catalog }) => `${field}. OCR: «${ocr}». Catálogo demo: «${catalog}».`).join(' ')
-        : 'No hay campos comparables para esta referencia del catálogo de demostración.'
-    })),
-    inconsistencies,
-    uncertainties: missing.length ? [`Sin lectura clara para: ${missing.join(', ')}.`] : []
-  });
-}
-
 async function analyzeTranscript(transcript, catalogDifferences, env, fetchImpl, signal) {
   const apiKey = typeof env.GEMINI_API_KEY === 'string' ? env.GEMINI_API_KEY.trim() : '';
   if (!apiKey) {
@@ -363,8 +330,7 @@ async function handleRequest(request, response, options) {
 
   const url = new URL(request.url, 'http://127.0.0.1');
   const pharmacySession = url.pathname === '/api/pharmacy/session';
-  const localAnalysis = url.pathname === '/api/analyze-medicine/local';
-  if (pharmacySession || localAnalysis || ['/api/health', '/api/analyze-medicine'].includes(url.pathname)) {
+  if (pharmacySession || ['/api/health', '/api/analyze-medicine'].includes(url.pathname)) {
     response.setHeader('Vary', 'Origin');
     const origin = request.headers.origin;
     if (origin && origin === options.env.FRONTEND_ORIGIN) {
@@ -393,7 +359,7 @@ async function handleRequest(request, response, options) {
     return;
   }
 
-  if (localAnalysis || url.pathname === '/api/analyze-medicine') {
+  if (url.pathname === '/api/analyze-medicine') {
     if (request.method !== 'POST') {
       response.setHeader('Allow', 'POST');
       throw new HttpError(405, 'Método no permitido.');
@@ -410,10 +376,6 @@ async function handleRequest(request, response, options) {
       throw new HttpError(413, 'La transcripción excede el límite de 12 000 caracteres.');
     }
     const catalogDifferences = normalizeCatalogDifferences(body.catalogDifferences);
-    if (localAnalysis) {
-      sendJson(response, 200, { source: 'medalert-rules', analysis: analyzeWithMedAlertRules(transcript, catalogDifferences) });
-      return;
-    }
     const analysis = await options.analyze(transcript, catalogDifferences, response);
     sendJson(response, 200, { analysis });
     return;

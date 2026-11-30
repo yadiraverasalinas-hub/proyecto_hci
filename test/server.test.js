@@ -188,30 +188,6 @@ test('medicine analysis compares OCR and demo-catalog differences using a mocked
   assert.equal(body.contents[0].parts.length, 1);
 });
 
-test('MedAlert rules flag conflicting OCR fields without calling an upstream service', async () => {
-  const origin = 'https://yadiraverasalinas-hub.github.io';
-  let externalCalled = false;
-  const server = createServer({
-    env: { FRONTEND_ORIGIN: origin, GEMINI_API_KEY: 'test-only-secret' },
-    fetchImpl: async () => { externalCalled = true; }
-  });
-  await withServer(server, async baseUrl => {
-    const response = await fetch(`${baseUrl}/api/analyze-medicine/local`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Origin: origin },
-      body: JSON.stringify({ transcript: 'LOTE: QA-01\nLOTE: QA-02\nVENCE: 12/2032' })
-    });
-    assert.equal(response.status, 200);
-    assert.equal(response.headers.get('access-control-allow-origin'), origin);
-    const payload = await response.json();
-    assert.equal(payload.source, 'medalert-rules');
-    assert.equal(payload.analysis.inconsistencies[0].field, 'Lote');
-    assert.match(payload.analysis.inconsistencies[0].evidence, /QA-01.*QA-02/);
-    assert.match(payload.analysis.uncertainties[0], /fabricante/);
-  });
-  assert.equal(externalCalled, false);
-});
-
 test('temporary upstream unavailability explains that local OCR remains available', async () => {
   let calls = 0;
   const server = createServer({
