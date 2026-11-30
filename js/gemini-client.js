@@ -12,14 +12,15 @@ window.MedAlertGemini = (() => {
     return node;
   }
 
-  async function analyzeTranscript(transcript, catalogDifferences) {
+  async function analyzeTranscript(transcript, catalogDifferences, local) {
     if (window.location.protocol === 'file:') {
       throw new Error('Inicia el servidor local con node --env-file=.env server.js y abre http://127.0.0.1:4173.');
     }
 
     let response;
     try {
-      response = await fetch(`${apiBase}/api/analyze-medicine`, {
+      const endpoint = local ? '/api/analyze-medicine/local' : '/api/analyze-medicine';
+      response = await fetch(apiBase + endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ transcript, catalogDifferences })
@@ -35,15 +36,16 @@ window.MedAlertGemini = (() => {
       throw new Error('La API no respondió en este sitio. GitHub Pages necesita un backend aparte.');
     }
     if (!response.ok) throw new Error(payload.error || `La API respondió con HTTP ${response.status}.`);
-    if (!payload.analysis || typeof payload.analysis.summary !== 'string') {
+    if (!payload.analysis || typeof payload.analysis.summary !== 'string' ||
+        (local && payload.source !== 'medalert-rules')) {
       throw new Error('La API devolvió un resultado incompleto.');
     }
     return payload.analysis;
   }
 
-  function renderAnalysis(result, container) {
+  function renderAnalysis(result, container, local) {
     container.replaceChildren();
-    container.append(createElement('h4', '', 'Resultado orientativo de Gemini'));
+    container.append(createElement('h4', '', local ? 'Resultado de las reglas de MedAlert' : 'Resultado orientativo de Gemini'));
     container.append(createElement('p', '', result.summary));
 
     const catalogObservations = Array.isArray(result.catalogObservations) ? result.catalogObservations : [];
@@ -76,7 +78,7 @@ window.MedAlertGemini = (() => {
       }
       container.append(list);
     } else {
-      container.append(createElement('p', 'gemini-no-findings', 'La IA no detectó contradicciones explícitas en el texto. Esto no confirma el producto.'));
+      container.append(createElement('p', 'gemini-no-findings', 'Esta revisión no encontró contradicciones explícitas en el texto. La autenticidad sigue sin confirmarse.'));
     }
 
     const uncertainties = Array.isArray(result.uncertainties) ? result.uncertainties : [];
@@ -137,43 +139,56 @@ window.MedAlertGemini = (() => {
     const panel = createElement('section', 'gemini-analysis');
     panel.setAttribute('aria-label', 'Análisis orientativo de la transcripción OCR');
     panel.append(
-      createElement('h3', '', 'Análisis de texto con Gemini'),
-      createElement('p', 'gemini-disclaimer', 'Al pulsar el botón se enviarán la transcripción OCR y las comparaciones de candidatos del catálogo demo a Google Gemini; no se envían las fotos ni los campos que ingresaste manualmente. El resultado no verifica autenticidad, seguridad ni registros oficiales.')
+      createElement('h3', '', 'Análisis del texto leído'),
+      createElement('p', 'gemini-disclaimer', 'Al analizar, se envían al servidor de MedAlert el texto leído y la comparación con el catálogo de demostración. El resultado señala lecturas contradictorias y datos faltantes. Las fotos permanecen en este dispositivo.')
     );
+    const local = createElement('button', 'button button-primary', 'Analizar texto con MedAlert');
     const analyze = createElement('button', 'button button-secondary', 'Enviar transcripción a Gemini');
+    local.type = 'button';
     analyze.type = 'button';
+    const external = createElement('details', 'help-details');
+    external.hidden = true;
+    external.append(
+      createElement('summary', '', 'Opción de análisis externo'),
+      createElement('p', 'gemini-disclaimer', 'El botón de esta opción envía la transcripción OCR y las comparaciones del catálogo demo a Google Gemini.'),
+      analyze
+    );
     const spinner = createElement('span', 'gemini-spinner');
     spinner.hidden = true;
     spinner.setAttribute('aria-hidden', 'true');
-    const status = createElement('p', 'gemini-status', 'La transcripción no se envía hasta que pulses el botón.');
+    const status = createElement('p', 'gemini-status');
     status.setAttribute('role', 'status');
     status.setAttribute('aria-live', 'polite');
     const statusRow = createElement('div', 'gemini-status-row');
     statusRow.append(spinner, status);
     const output = createElement('div', 'gemini-result');
-    analyze.addEventListener('click', async () => {
+    async function run(useLocal) {
       analyze.disabled = true;
+      local.disabled = true;
       spinner.hidden = false;
       output.replaceChildren();
-      status.textContent = 'Cargando… Gemini está analizando la transcripción y las comparaciones del catálogo demo.';
+      status.textContent = useLocal ? 'Cargando… MedAlert está revisando el texto leído.'
+        : 'Cargando… Gemini está analizando la transcripción y las comparaciones del catálogo demo.';
       try {
-        const result = await analyzeTranscript(transcript, catalogDifferences(results));
-        renderAnalysis(result, output);
+        const result = await analyzeTranscript(transcript, catalogDifferences(results), useLocal);
+        renderAnalysis(result, output, useLocal);
         status.textContent = 'Análisis terminado. Contrasta cada observación con el empaque.';
       } catch (error) {
         status.textContent = `No se pudo completar el análisis: ${error.message}`;
       } finally {
         spinner.hidden = true;
+        local.disabled = false;
         analyze.disabled = false;
       }
-    });
-    // Only show the optional server feature when its configuration is available.
-    panel.hidden = true;
+    }
+    local.addEventListener('click', () => { void run(true); });
+    analyze.addEventListener('click', () => { void run(false); });
+    panel.hidden = window.location.protocol === 'file:';
     if (window.location.protocol !== 'file:') {
       fetch(`${apiBase}/api/health`).then(response => response.ok ? response.json() : null)
-        .then(health => { if (health?.configured) panel.hidden = false; }).catch(() => {});
+        .then(health => { external.hidden = !health?.configured; }).catch(() => {});
     }
-    panel.append(analyze, statusRow, output);
+    panel.append(local, statusRow, output, external);
     return panel;
   }
 
